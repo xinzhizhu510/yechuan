@@ -1,0 +1,5 @@
+# 仅用于在宿主机运行 Go 开发服务
+services:
+  db:
+    ports:
+      - "127.0.0.1:${YECHUAN_MYSQL_PORT:-13306}:3306"
