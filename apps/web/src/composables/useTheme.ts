@@ -1,7 +1,7 @@
 import { computed, inject, provide, watchEffect, type InjectionKey } from "vue";
 import { useLocalStorage, usePreferredDark, useStyleTag } from "@vueuse/core";
-import lightCode from "highlight.js/styles/github.css?inline";
-import darkCode from "highlight.js/styles/github-dark.css?inline";
+import lightCode from "highlight.js/styles/vs.css?inline";
+import darkCode from "highlight.js/styles/vs2015.css?inline";
 
 export const themeLabels = { auto: "跟随系统", light: "浅色", dark: "深色" };
 type Mode = keyof typeof themeLabels;

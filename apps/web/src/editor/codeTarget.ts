@@ -13,6 +13,7 @@ export type CodeTarget = {
 export function codeTarget(
   state: EditorState,
   onDemand = false,
+  allowEmpty = false,
 ): CodeTarget | { error: string } | undefined {
   if (state.selection.ranges.length !== 1) return;
   const { doc } = state;
@@ -48,11 +49,11 @@ export function codeTarget(
   const info = node.getChild("CodeInfo");
   const opening = doc.lineAt(open.from);
   const closing = doc.lineAt(close.from);
-  if (closing.number <= opening.number + 1)
+  if (!allowEmpty && closing.number <= opening.number + 1)
     return { error: "代码块为空，请先输入代码。" };
   return {
     from: opening.to + 1,
-    to: closing.from - 1,
+    to: Math.max(opening.to + 1, closing.from - 1),
     language: info
       ? doc
           .sliceString(info.from, info.to)
@@ -62,5 +63,21 @@ export function codeTarget(
       : "",
     indent: doc.sliceString(opening.from, open.from),
     fence: doc.sliceString(open.from, open.to),
+  };
+}
+
+// 只改开头围栏的第一个标记。保留作者写的缩进、文件名等附加信息和正文选区。
+export function languageChange(state: EditorState, language: string) {
+  if (!/^[\w+-]+$/.test(language)) return;
+  const target = codeTarget(state, true, true);
+  if (!target || "error" in target || !target.fence) return;
+  const opening = state.doc.lineAt(target.from - 1);
+  const start = target.indent.length + target.fence.length;
+  const info = opening.text.slice(start);
+  const from = opening.from + start + info.length - info.trimStart().length;
+  return {
+    from,
+    to: from + (info.trimStart().match(/^\S+/)?.[0].length ?? 0),
+    insert: language,
   };
 }

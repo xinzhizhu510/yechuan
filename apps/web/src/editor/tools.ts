@@ -12,6 +12,7 @@ import {
   ImagePlus,
   Table2,
   SquareCode,
+  Workflow,
   Paperclip,
   Minus,
   Heading1,
@@ -69,6 +70,7 @@ const inserts: Tool[] = [
   { id: "image", name: "插入图片", icon: ImagePlus },
   { id: "table", name: "插入表格", icon: Table2 },
   { id: "fence", name: "代码块", icon: SquareCode },
+  { id: "mermaid", name: "插入流程图", icon: Workflow },
 ];
 export const groups = [inline, lists, inserts];
 export const more: Tool[] = [

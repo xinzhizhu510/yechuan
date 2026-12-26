@@ -37,6 +37,8 @@ import {
   syntaxHighlighting,
 } from "@codemirror/language";
 import { liveBlocks, liveFocus, refreshLiveAfterInput } from "./live";
+import { toast } from "@/lib/feedback";
+import { languageChange } from "./codeTarget";
 import { useCodeFormat } from "./useCodeFormat";
 import { format, type Format } from "./commands";
 import { slashTools, type Action } from "./tools";
@@ -298,9 +300,20 @@ export function useMarkdown(
       };
     });
   }
-  function command(id: Action) {
+  function command(id: Action, language?: string) {
     const cm = view.value;
     if (!cm || cm.compositionStarted || locked.value || !available(id)) return;
+    // 已有围栏内直接修改语言，避免插入第二组反引号截断当前代码块。
+    const tag =
+      id === "mermaid" ? "mermaid" : id === "fence" ? language : undefined;
+    if (tag && codeContext.value === "block") {
+      hide();
+      const changes = languageChange(cm.state, tag);
+      if (changes) cm.dispatch({ changes, userEvent: "input.format" });
+      else toast.error("请选择一个独立、完整的代码块再切换语言。");
+      cm.focus();
+      return;
+    }
     if (id === "formatCode") {
       hide();
       formatCode();
@@ -334,7 +347,13 @@ export function useMarkdown(
       return action(id);
     else {
       const { from, to } = cm.state.selection.main;
-      const change = format(cm.state.doc.toString(), from, to, id as Format);
+      const change = format(
+        cm.state.doc.toString(),
+        from,
+        to,
+        id as Format,
+        language,
+      );
       const { anchor, head, insert } = change;
       cm.dispatch({
         changes: { from: change.from, to: change.to, insert },

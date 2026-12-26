@@ -18,6 +18,7 @@ export type Format =
   | "link"
   | "image"
   | "table"
+  | "mermaid"
   | "fence"
   | "rule";
 
@@ -246,9 +247,19 @@ export function format(
       before.length + 2 + first.length,
     );
   }
-  const code = selected || "代码";
+  const diagram = kind === "mermaid";
+  const code =
+    selected ||
+    (diagram
+      ? "flowchart LR\n  A[提交草稿] --> B{审核通过？}\n  B -->|是| C[发布文档]\n  B -->|否| D[退回修改]"
+      : "代码");
   const fence = backticks(code, 3);
-  const prefix = before + fence + "\n";
+  const language = diagram
+    ? "mermaid"
+    : value && /^[\w+-]+$/.test(value)
+      ? value
+      : "";
+  const prefix = before + fence + language + "\n";
   const insert =
     prefix + code + (code.endsWith("\n") ? "" : "\n") + fence + after;
   return change(from, to, insert, prefix.length, prefix.length + code.length);

@@ -8,7 +8,7 @@ import {
 import { Decoration, EditorView } from "@codemirror/view";
 import { blockGap } from "@/typography";
 import { decorateCode, liveCodeTheme, type CodeCache } from "./liveCode";
-import { Marker, MediaPreview } from "./liveWidgets";
+import { FlowchartPreview, Marker, MediaPreview } from "./liveWidgets";
 
 // 正文一直由 CodeMirror 绘制。普通字符不替换成 HTML，点击、跨行拖选和输入法
 // 都使用编辑器原生的 UTF-16 位置。只在光标进入标记附近时展开对应的源码。
@@ -105,6 +105,30 @@ function layout(state: EditorState, previousCode?: CodeCache) {
       const { name, from, to } = ref;
       if (to <= from) return;
       if (name === "FencedCode" || name === "CodeBlock") {
+        // 顶层围栏闭合后才折叠，光标进入时沿用 CodeMirror 原文和选区。
+        if (name === "FencedCode" && ref.node.parent?.name === "Document") {
+          const info = ref.node.getChild("CodeInfo");
+          const last = ref.node.lastChild;
+          if (
+            info &&
+            /^mermaid(?:\s|$)/i.test(state.sliceDoc(info.from, info.to)) &&
+            last?.name === "CodeMark" &&
+            last.from > from
+          ) {
+            toggles.push({
+              from,
+              to,
+              hidden: Decoration.replace({
+                block: true,
+                widget: new FlowchartPreview(
+                  state.sliceDoc(from, to),
+                  doc.lineAt(from).to + 1,
+                ),
+              }).range(from, to),
+            });
+            return false;
+          }
+        }
         decorateCode(
           state,
           from,

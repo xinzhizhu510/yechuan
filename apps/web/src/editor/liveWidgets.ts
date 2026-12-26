@@ -1,3 +1,5 @@
+import { h, render as mount } from "vue";
+import MarkdownCode from "@/components/MarkdownCode.vue";
 import { EditorView, WidgetType } from "@codemirror/view";
 import {
   mountMarkdownScroll,
@@ -67,5 +69,42 @@ export class MediaPreview extends WidgetType {
   }
   destroy(element: HTMLElement) {
     unmountMarkdownScroll(element);
+  }
+}
+
+export class FlowchartPreview extends WidgetType {
+  constructor(
+    readonly source: string,
+    readonly anchor: number,
+  ) {
+    super();
+  }
+  eq(other: FlowchartPreview) {
+    return other.source === this.source && other.anchor === this.anchor;
+  }
+  toDOM(view: EditorView) {
+    const element = document.createElement("div");
+    const block = render(this.source).blocks[0];
+    mount(
+      h(MarkdownCode, {
+        block,
+        live: true,
+        onResize: () => view.requestMeasure(),
+      }),
+      element,
+    );
+    element.addEventListener("mousedown", (event) => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      view.dispatch({
+        selection: { anchor: this.anchor },
+        userEvent: "select.pointer",
+      });
+      view.focus();
+    });
+    return element;
+  }
+  destroy(element: HTMLElement) {
+    mount(null, element);
   }
 }

@@ -24,6 +24,7 @@ import {
   DropdownMenuGroup,
 } from "@/components/ui/dropdown-menu";
 import { paragraphs, groups, more, type Action } from "./tools";
+import { codeLanguages } from "@/lib/codeHighlight";
 import FormatCodeButton from "./FormatCodeButton.vue";
 defineProps<{
   disabled: boolean;
@@ -37,11 +38,15 @@ defineProps<{
   assistantOpen: boolean;
   assistantUndo: boolean;
 }>();
-const emit = defineEmits<{ run: [action: Action]; outline: []; assist: [] }>();
+const emit = defineEmits<{
+  run: [action: Action, language?: string];
+  outline: [];
+  assist: [];
+}>();
 let selected = false;
-function select(id: Action) {
+function select(id: Action, language?: string) {
   selected = true;
-  emit("run", id);
+  emit("run", id, language);
 }
 function restoreFocus(event: Event) {
   // 选中命令后焦点交给正文或新弹窗，用 Esc 取消时由菜单恢复到触发按钮。
@@ -105,14 +110,54 @@ function restoreFocus(event: Event) {
         >
         <template v-for="group in groups" :key="group[0].id">
           <Separator orientation="vertical" class="mx-1 h-5" />
-          <IconButton
-            v-for="t in group"
-            :key="t.id"
-            :label="t.name"
-            :disabled="disabled || (stale && t.id === 'image')"
-            @click="emit('run', t.id)"
-            ><component :is="t.icon"
-          /></IconButton>
+          <template v-for="t in group" :key="t.id">
+            <IconButton
+              :label="
+                t.id === 'mermaid' && codeContext === 'block'
+                  ? '将代码块标为流程图'
+                  : t.name
+              "
+              :disabled="
+                disabled ||
+                (stale && t.id === 'image') ||
+                (codeContext === 'block' && t.id === 'fence')
+              "
+              @click="emit('run', t.id)"
+              ><component :is="t.icon"
+            /></IconButton>
+            <DropdownMenu v-if="t.id === 'fence'">
+              <Tooltip>
+                <TooltipTrigger as-child>
+                  <DropdownMenuTrigger as-child :disabled="disabled">
+                    <Button
+                      type="button"
+                      size="icon-xs"
+                      variant="ghost"
+                      aria-label="选择代码语言"
+                      :disabled="disabled"
+                    >
+                      <ChevronDown />
+                    </Button>
+                  </DropdownMenuTrigger>
+                </TooltipTrigger>
+                <TooltipContent>选择代码语言</TooltipContent>
+              </Tooltip>
+              <DropdownMenuContent
+                align="start"
+                @close-auto-focus="restoreFocus"
+              >
+                <DropdownMenuGroup>
+                  <DropdownMenuItem
+                    v-for="item in codeLanguages"
+                    :key="item.id"
+                    @select="select('fence', item.id)"
+                  >
+                    {{ item.label }}
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </template>
         </template>
       </div>
     </ScrollArea>
