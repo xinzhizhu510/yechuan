@@ -1,0 +1,73 @@
+name: yechuan
+
+x-db-client: &db-client
+  MYSQL_HOST: db
+  MYSQL_PORT: "3306"
+  MYSQL_DATABASE: yechuan
+  MYSQL_USER: yechuan
+  MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Run make init-env first}
+
+x-service: &service
+  image: ${COMPOSE_PROJECT_NAME}-app:${REVISION:-local}
+  pull_policy: never
+  read_only: true
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  db:
+    image: mysql:8.4.8
+    environment:
+      MYSQL_DATABASE: yechuan
+      MYSQL_USER: yechuan
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Run make init-env first}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Run make init-env first}
+      MYSQL_ROOT_HOST: localhost
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql --protocol=TCP -h 127.0.0.1 -u yechuan -D yechuan -Nse 'SELECT 1' >/dev/null"]
+      start_period: 15s
+      interval: 3s
+      timeout: 3s
+      retries: 25
+  migrate:
+    <<: *service
+    command: ["migrate"]
+    environment:
+      <<: *db-client
+      YECHUAN_SEED_DEMO: ${YECHUAN_SEED_DEMO:-false}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+  app:
+    <<: *service
+    build:
+      context: .
+      args:
+        REVISION: ${REVISION:-local}
+    environment:
+      <<: *db-client
+      YECHUAN_SECURE_COOKIE: ${YECHUAN_SECURE_COOKIE:-false}
+      YECHUAN_SETUP_CODE: ${YECHUAN_SETUP_CODE:-}
+      YECHUAN_STORAGE_KEY: ${YECHUAN_STORAGE_KEY:-}
+      YECHUAN_STORAGE_DRIVER: ${YECHUAN_STORAGE_DRIVER:-mysql}
+      YECHUAN_COS_BUCKET: ${YECHUAN_COS_BUCKET:-}
+      YECHUAN_COS_REGION: ${YECHUAN_COS_REGION:-}
+      YECHUAN_COS_PREFIX: ${YECHUAN_COS_PREFIX:-yechuan}
+      YECHUAN_COS_SECRET_ID: ${YECHUAN_COS_SECRET_ID:-}
+      YECHUAN_COS_SECRET_KEY: ${YECHUAN_COS_SECRET_KEY:-}
+      YECHUAN_COS_SESSION_TOKEN: ${YECHUAN_COS_SESSION_TOKEN:-}
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${YECHUAN_PORT:-4180}:4180"
+
+volumes:
+  mysql-data:

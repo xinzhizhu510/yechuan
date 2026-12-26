@@ -1,0 +1,25 @@
+node_modules/
+dist/
+/storage/
+.env
+*.sqlite*
+output/
+.playwright-cli/
+.DS_Store
+.env.*
+!.env.example
+.bin/
+coverage/
+*.log
+
+# 本地历史设计稿与未采用的插图
+/docs/design/
+/apps/web/src/team/artwork/pages-river*.webp
+*.sql
+*.sql.gz
+*.pem
+*.key
+*.p12
+*.pfx
+*.tar.gz
+*.zip

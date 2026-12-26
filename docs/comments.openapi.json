@@ -1,0 +1,1135 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "页川 · 文档评论与讨论",
+    "version": "1.0.0",
+    "description": "同源登录账号按文集权限访问。外部分享凭证不能使用。归档只读，目录和回收站中的文档不可访问。POST 不接受查询参数，请求体最多 64 KiB。示例中的讨论按发起、回复、解决、重新打开的顺序更新。"
+  },
+  "security": [
+    {
+      "session": []
+    }
+  ],
+  "paths": {
+    "/api/books/{book}/nodes/{node}/comments": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/book"
+        },
+        {
+          "$ref": "#/components/parameters/node"
+        },
+        {
+          "$ref": "#/components/parameters/account"
+        }
+      ],
+      "get": {
+        "operationId": "listCommentThreads",
+        "summary": "分页查询讨论",
+        "description": "编辑及以上可查看历史讨论。阅读者仅可查看当前发布版的 published 讨论。筛选参数均可省略。",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/pageSize"
+          },
+          {
+            "$ref": "#/components/parameters/scope"
+          },
+          {
+            "$ref": "#/components/parameters/state"
+          },
+          {
+            "$ref": "#/components/parameters/documentVersion"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "按 updatedAt、id 倒序",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThreadPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "b8c6636b6931421d9c546c54ba0c2e17",
+                      "authorId": "797c2ddc0998412f98d6873108450279",
+                      "authorName": "林乔",
+                      "content": "这里的 3 天包含周末吗？",
+                      "scope": "internal",
+                      "documentVersion": 7,
+                      "anchor": {
+                        "start": 3,
+                        "end": 9,
+                        "quote": "预计 3 天"
+                      },
+                      "state": "open",
+                      "version": 1,
+                      "replyCount": 0,
+                      "createdAt": "2026-12-25T08:00:00Z",
+                      "updatedAt": "2026-12-25T08:00:00Z",
+                      "resolvedAt": null,
+                      "resolvedById": "",
+                      "resolvedByName": ""
+                    }
+                  ],
+                  "page": 1,
+                  "pageSize": 20,
+                  "total": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "default": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createCommentThread",
+        "summary": "发起讨论",
+        "description": "显式选择讨论范围。仅编辑及以上可针对最新保存版本发起内部讨论，已登录且有阅读权的成员可针对当前发布版本发起发布版讨论。内部讨论不会随发布对阅读者开放。",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/operation"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateComment"
+              },
+              "example": {
+                "scope": "internal",
+                "documentVersion": 7,
+                "content": "这里的 3 天包含周末吗？",
+                "anchor": {
+                  "start": 3,
+                  "end": 9,
+                  "quote": "预计 3 天"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "讨论，包括首条评论和回复总数",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Thread"
+                },
+                "example": {
+                  "id": "b8c6636b6931421d9c546c54ba0c2e17",
+                  "authorId": "797c2ddc0998412f98d6873108450279",
+                  "authorName": "林乔",
+                  "content": "这里的 3 天包含周末吗？",
+                  "scope": "internal",
+                  "documentVersion": 7,
+                  "anchor": {
+                    "start": 3,
+                    "end": 9,
+                    "quote": "预计 3 天"
+                  },
+                  "state": "open",
+                  "version": 1,
+                  "replyCount": 0,
+                  "createdAt": "2026-12-25T08:00:00Z",
+                  "updatedAt": "2026-12-25T08:00:00Z",
+                  "resolvedAt": null,
+                  "resolvedById": "",
+                  "resolvedByName": ""
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedType"
+          },
+          "default": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/api/books/{book}/nodes/{node}/comments/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/book"
+        },
+        {
+          "$ref": "#/components/parameters/node"
+        },
+        {
+          "$ref": "#/components/parameters/thread"
+        },
+        {
+          "$ref": "#/components/parameters/account"
+        }
+      ],
+      "get": {
+        "operationId": "getCommentThread",
+        "summary": "获取讨论详情",
+        "description": "返回首条评论、状态、版本及回复数量，回复内容单独分页读取。",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "讨论，包括首条评论和回复总数",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Thread"
+                },
+                "example": {
+                  "id": "b8c6636b6931421d9c546c54ba0c2e17",
+                  "authorId": "797c2ddc0998412f98d6873108450279",
+                  "authorName": "林乔",
+                  "content": "这里的 3 天包含周末吗？",
+                  "scope": "internal",
+                  "documentVersion": 7,
+                  "anchor": {
+                    "start": 3,
+                    "end": 9,
+                    "quote": "预计 3 天"
+                  },
+                  "state": "open",
+                  "version": 1,
+                  "replyCount": 0,
+                  "createdAt": "2026-12-25T08:00:00Z",
+                  "updatedAt": "2026-12-25T08:00:00Z",
+                  "resolvedAt": null,
+                  "resolvedById": "",
+                  "resolvedByName": ""
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "default": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/api/books/{book}/nodes/{node}/comments/{id}/replies": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/book"
+        },
+        {
+          "$ref": "#/components/parameters/node"
+        },
+        {
+          "$ref": "#/components/parameters/thread"
+        },
+        {
+          "$ref": "#/components/parameters/account"
+        }
+      ],
+      "get": {
+        "operationId": "listCommentReplies",
+        "summary": "分页查询回复",
+        "description": "回复按创建时间和 ID 升序排列，首条评论不计入回复数。",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/pageSize"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "按 createdAt、id 升序",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplyPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "705883e04443434bb42cdf3d62e49bdb",
+                      "authorId": "b03fdeab160548dfa155a6094dbc3918",
+                      "authorName": "周梧",
+                      "content": "按工作日计算，我会补上说明。",
+                      "createdAt": "2026-12-25T08:03:00Z"
+                    }
+                  ],
+                  "page": 1,
+                  "pageSize": 20,
+                  "total": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "default": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      },
+      "post": {
+        "operationId": "replyToComment",
+        "summary": "回复讨论",
+        "description": "仅可回复仍为 open 的可见讨论。提交成功后使用返回的 thread.version。",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/operation"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplyInput"
+              },
+              "example": {
+                "version": 1,
+                "content": "按工作日计算，我会补上说明。"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "更新后的讨论和本次新回复",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplyResult"
+                },
+                "example": {
+                  "thread": {
+                    "id": "b8c6636b6931421d9c546c54ba0c2e17",
+                    "authorId": "797c2ddc0998412f98d6873108450279",
+                    "authorName": "林乔",
+                    "content": "这里的 3 天包含周末吗？",
+                    "scope": "internal",
+                    "documentVersion": 7,
+                    "anchor": {
+                      "start": 3,
+                      "end": 9,
+                      "quote": "预计 3 天"
+                    },
+                    "state": "open",
+                    "version": 2,
+                    "replyCount": 1,
+                    "createdAt": "2026-12-25T08:00:00Z",
+                    "updatedAt": "2026-12-25T08:03:00Z",
+                    "resolvedAt": null,
+                    "resolvedById": "",
+                    "resolvedByName": ""
+                  },
+                  "reply": {
+                    "id": "705883e04443434bb42cdf3d62e49bdb",
+                    "authorId": "b03fdeab160548dfa155a6094dbc3918",
+                    "authorName": "周梧",
+                    "content": "按工作日计算，我会补上说明。",
+                    "createdAt": "2026-12-25T08:03:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedType"
+          },
+          "default": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/api/books/{book}/nodes/{node}/comments/{id}/resolve": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/book"
+        },
+        {
+          "$ref": "#/components/parameters/node"
+        },
+        {
+          "$ref": "#/components/parameters/thread"
+        },
+        {
+          "$ref": "#/components/parameters/account"
+        }
+      ],
+      "post": {
+        "operationId": "resolveComment",
+        "summary": "解决讨论",
+        "description": "可见讨论的发起者或编辑及以上可将 open 改为 resolved。",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/operation"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeState"
+              },
+              "example": {
+                "version": 2
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "讨论，包括首条评论和回复总数",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Thread"
+                },
+                "example": {
+                  "id": "b8c6636b6931421d9c546c54ba0c2e17",
+                  "authorId": "797c2ddc0998412f98d6873108450279",
+                  "authorName": "林乔",
+                  "content": "这里的 3 天包含周末吗？",
+                  "scope": "internal",
+                  "documentVersion": 7,
+                  "anchor": {
+                    "start": 3,
+                    "end": 9,
+                    "quote": "预计 3 天"
+                  },
+                  "state": "resolved",
+                  "version": 3,
+                  "replyCount": 1,
+                  "createdAt": "2026-12-25T08:00:00Z",
+                  "updatedAt": "2026-12-25T08:05:00Z",
+                  "resolvedAt": "2026-12-25T08:05:00Z",
+                  "resolvedById": "b03fdeab160548dfa155a6094dbc3918",
+                  "resolvedByName": "周梧"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedType"
+          },
+          "default": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/api/books/{book}/nodes/{node}/comments/{id}/reopen": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/book"
+        },
+        {
+          "$ref": "#/components/parameters/node"
+        },
+        {
+          "$ref": "#/components/parameters/thread"
+        },
+        {
+          "$ref": "#/components/parameters/account"
+        }
+      ],
+      "post": {
+        "operationId": "reopenComment",
+        "summary": "重新打开讨论",
+        "description": "可见讨论的发起者或编辑及以上可将 resolved 改为 open，保留回复并清空解决人和解决时间。",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/operation"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeState"
+              },
+              "example": {
+                "version": 3
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "讨论，包括首条评论和回复总数",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Thread"
+                },
+                "example": {
+                  "id": "b8c6636b6931421d9c546c54ba0c2e17",
+                  "authorId": "797c2ddc0998412f98d6873108450279",
+                  "authorName": "林乔",
+                  "content": "这里的 3 天包含周末吗？",
+                  "scope": "internal",
+                  "documentVersion": 7,
+                  "anchor": {
+                    "start": 3,
+                    "end": 9,
+                    "quote": "预计 3 天"
+                  },
+                  "state": "open",
+                  "version": 4,
+                  "replyCount": 1,
+                  "createdAt": "2026-12-25T08:00:00Z",
+                  "updatedAt": "2026-12-25T08:06:00Z",
+                  "resolvedAt": null,
+                  "resolvedById": "",
+                  "resolvedByName": ""
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedType"
+          },
+          "default": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "yechuan_session"
+      }
+    },
+    "parameters": {
+      "book": {
+        "name": "book",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "description": "文集 ID",
+          "pattern": "^[a-f0-9]{32}$"
+        }
+      },
+      "node": {
+        "name": "node",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "description": "文档 ID",
+          "pattern": "^[a-f0-9]{32}$"
+        }
+      },
+      "thread": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "description": "讨论 ID",
+          "pattern": "^[a-f0-9]{32}$"
+        }
+      },
+      "page": {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "页码",
+          "default": 1,
+          "maximum": 4294967295
+        }
+      },
+      "pageSize": {
+        "name": "pageSize",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "每页条数",
+          "maximum": 100,
+          "default": 20
+        }
+      },
+      "scope": {
+        "name": "scope",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "description": "internal 仅编辑及以上可见，published 允许有阅读权的成员查看当前发布版本的讨论",
+          "enum": ["internal", "published"]
+        }
+      },
+      "state": {
+        "name": "state",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "description": "讨论状态",
+          "enum": ["open", "resolved"]
+        }
+      },
+      "documentVersion": {
+        "name": "documentVersion",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "已保存的文档版本，与讨论自身的版本号独立",
+          "maximum": 4294967295
+        }
+      },
+      "account": {
+        "name": "X-Expected-User",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "description": "页面当前账号 ID",
+          "pattern": "^[a-f0-9]{32}$"
+        }
+      },
+      "operation": {
+        "name": "X-Operation-Id",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "description": "每次独立操作使用新的小写 UUID",
+          "format": "uuid",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+        }
+      }
+    },
+    "schemas": {
+      "Anchor": {
+        "type": "object",
+        "description": "选区针对已保存的原始 Markdown，整篇讨论传 null 或省略。起止位置不能切开 UTF-16 代理对",
+        "properties": {
+          "start": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "包含起点，从 0 开始的 UTF-16 偏移"
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "不包含终点，必须大于 start"
+          },
+          "quote": {
+            "type": "string",
+            "description": "须与 body.slice(start, end) 完全一致",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": ["start", "end", "quote"],
+        "additionalProperties": false,
+        "nullable": true
+      },
+      "CreateComment": {
+        "type": "object",
+        "description": "内部讨论绑定最新保存版本，发布版讨论绑定当前发布版本",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "description": "internal 仅编辑及以上可见，published 允许有阅读权的成员查看当前发布版本的讨论",
+            "enum": ["internal", "published"]
+          },
+          "documentVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "已保存的文档版本，与讨论自身的版本号独立"
+          },
+          "content": {
+            "type": "string",
+            "description": "纯文本，允许换行，去除首尾空白后 1～2000 个 Unicode 字符，禁止空字符 U+0000",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "anchor": {
+            "$ref": "#/components/schemas/Anchor"
+          }
+        },
+        "required": ["scope", "documentVersion", "content"],
+        "additionalProperties": false
+      },
+      "ReplyInput": {
+        "type": "object",
+        "description": "仅可回复仍为 open 的可见讨论",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "讨论当前版本。每次回复、解决或重新打开都加 1"
+          },
+          "content": {
+            "type": "string",
+            "description": "纯文本，允许换行，去除首尾空白后 1～2000 个 Unicode 字符，禁止空字符 U+0000",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": ["version", "content"],
+        "additionalProperties": false
+      },
+      "ChangeState": {
+        "type": "object",
+        "description": "使用刚刚读取的讨论版本",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "讨论当前版本。每次回复、解决或重新打开都加 1"
+          }
+        },
+        "required": ["version"],
+        "additionalProperties": false
+      },
+      "Thread": {
+        "type": "object",
+        "description": "讨论，包括首条评论和回复总数",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "记录 ID",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "authorId": {
+            "type": "string",
+            "description": "作者账号 ID",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "authorName": {
+            "type": "string",
+            "description": "作者姓名"
+          },
+          "content": {
+            "type": "string",
+            "description": "纯文本，允许换行，去除首尾空白后 1～2000 个 Unicode 字符，禁止空字符 U+0000",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "创建时间",
+            "format": "date-time",
+            "nullable": false
+          },
+          "scope": {
+            "type": "string",
+            "description": "internal 仅编辑及以上可见，published 允许有阅读权的成员查看当前发布版本的讨论",
+            "enum": ["internal", "published"]
+          },
+          "documentVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "已保存的文档版本，与讨论自身的版本号独立"
+          },
+          "anchor": {
+            "$ref": "#/components/schemas/Anchor"
+          },
+          "state": {
+            "type": "string",
+            "description": "讨论状态",
+            "enum": ["open", "resolved"]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "讨论当前版本。每次回复、解决或重新打开都加 1"
+          },
+          "replyCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "不含首条评论"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "最后更新时间",
+            "format": "date-time",
+            "nullable": false
+          },
+          "resolvedAt": {
+            "type": "string",
+            "description": "未解决时为 null",
+            "format": "date-time",
+            "nullable": true
+          },
+          "resolvedById": {
+            "type": "string",
+            "description": "解决人账号 ID，未解决时为空字符串",
+            "pattern": "^([a-f0-9]{32})?$"
+          },
+          "resolvedByName": {
+            "type": "string",
+            "description": "解决人姓名，未解决时为空字符串"
+          }
+        },
+        "required": [
+          "id",
+          "authorId",
+          "authorName",
+          "content",
+          "createdAt",
+          "scope",
+          "documentVersion",
+          "anchor",
+          "state",
+          "version",
+          "replyCount",
+          "updatedAt",
+          "resolvedAt",
+          "resolvedById",
+          "resolvedByName"
+        ],
+        "additionalProperties": false
+      },
+      "Reply": {
+        "type": "object",
+        "description": "单条回复",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "记录 ID",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "authorId": {
+            "type": "string",
+            "description": "作者账号 ID",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "authorName": {
+            "type": "string",
+            "description": "作者姓名"
+          },
+          "content": {
+            "type": "string",
+            "description": "纯文本，允许换行，去除首尾空白后 1～2000 个 Unicode 字符，禁止空字符 U+0000",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "创建时间",
+            "format": "date-time",
+            "nullable": false
+          }
+        },
+        "required": ["id", "authorId", "authorName", "content", "createdAt"],
+        "additionalProperties": false
+      },
+      "ReplyResult": {
+        "type": "object",
+        "description": "更新后的讨论和本次新回复",
+        "properties": {
+          "thread": {
+            "$ref": "#/components/schemas/Thread"
+          },
+          "reply": {
+            "$ref": "#/components/schemas/Reply"
+          }
+        },
+        "required": ["thread", "reply"],
+        "additionalProperties": false
+      },
+      "ThreadPage": {
+        "type": "object",
+        "description": "按 updatedAt、id 倒序",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Thread"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "当前授权和筛选条件下的总数"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "页码",
+            "default": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "每页条数",
+            "maximum": 100,
+            "default": 20
+          }
+        },
+        "required": ["items", "total", "page", "pageSize"],
+        "additionalProperties": false
+      },
+      "ReplyPage": {
+        "type": "object",
+        "description": "按 createdAt、id 升序",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reply"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "当前授权和筛选条件下的总数"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "页码",
+            "default": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "每页条数",
+            "maximum": 100,
+            "default": 20
+          }
+        },
+        "required": ["items", "total", "page", "pageSize"],
+        "additionalProperties": false
+      },
+      "Problem": {
+        "type": "object",
+        "description": "请求失败",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "稳定错误码"
+          },
+          "message": {
+            "type": "string",
+            "description": "可展示的提示"
+          },
+          "requestId": {
+            "type": "string",
+            "description": "请求标识"
+          }
+        },
+        "required": ["code", "message", "requestId"],
+        "additionalProperties": false
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "参数错误。检查评论、引文、分页、筛选或操作号（invalid_comment、invalid_anchor、invalid_page、invalid_json、missing_operation）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "登录失效或账号已切换（unauthenticated、session_changed）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "权限不足、文集已归档或来源不允许（comment_forbidden、archived、origin）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "对象不存在或不可见（comment_not_found、node_not_found、book_not_found、not_found）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "文档、讨论版本或状态变化，或操作号已处理（comment_conflict、document_conflict、comment_state、duplicate）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "code": "comment_conflict",
+              "message": "讨论已更新，请刷新后再操作",
+              "requestId": "f41282d08f1e4f7bbab54662"
+            }
+          }
+        }
+      },
+      "TooLarge": {
+        "description": "请求体超过 64 KiB（payload_too_large）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "UnsupportedType": {
+        "description": "请使用 application/json（media_type）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "Unexpected": {
+        "description": "服务暂不可用或发生内部错误（unavailable、internal_error）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      }
+    }
+  }
+}

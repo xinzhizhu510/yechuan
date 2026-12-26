@@ -1,0 +1,732 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "页川管理后台 · 存量文件迁移",
+    "version": "1.0.0",
+    "description": "仅限系统管理员。使用同源登录会话。POST 使用新操作号并提交 JSON，最多 4096 字节。迁移与切换默认存储各自独立，回迁 MySQL 保留 COS 原件。详见 storage-migration-api.md。"
+  },
+  "security": [
+    {
+      "session": []
+    }
+  ],
+  "paths": {
+    "/api/admin/storage/migrations/preview": {
+      "get": {
+        "operationId": "previewStorageMigration",
+        "summary": "预览方向与文件总量",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "来源存储",
+              "enum": ["mysql", "cos"]
+            }
+          },
+          {
+            "name": "target",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "目标存储，必须与来源不同",
+              "enum": ["mysql", "cos"]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/account"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "预览统计",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preview"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/admin/storage/migrations": {
+      "get": {
+        "operationId": "listStorageMigrations",
+        "summary": "查询迁移历史",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/pageSize"
+          },
+          {
+            "$ref": "#/components/parameters/account"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "按创建时间、任务 ID 倒序",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MigrationPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "operationId": "startStorageMigration",
+        "summary": "创建存量迁移任务",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/account"
+          },
+          {
+            "$ref": "#/components/parameters/operation"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Start"
+              },
+              "example": {
+                "source": "mysql",
+                "target": "cos",
+                "version": 2
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "单个迁移任务",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Migration"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/admin/storage/migrations/{id}": {
+      "get": {
+        "operationId": "getStorageMigration",
+        "summary": "查询任务进度",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/taskId"
+          },
+          {
+            "$ref": "#/components/parameters/account"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "单个迁移任务",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Migration"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/admin/storage/migrations/{id}/cancel": {
+      "post": {
+        "operationId": "cancelStorageMigration",
+        "summary": "取消后续文件迁移",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/taskId"
+          },
+          {
+            "$ref": "#/components/parameters/account"
+          },
+          {
+            "$ref": "#/components/parameters/operation"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Cancel"
+              },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "单个迁移任务",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Migration"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/admin/storage/migrations/{id}/failures": {
+      "get": {
+        "operationId": "listStorageMigrationFailures",
+        "summary": "分页查询失败文件",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/taskId"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/pageSize"
+          },
+          {
+            "$ref": "#/components/parameters/account"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "按文件类别、记录 ID 升序",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailurePage"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/admin/storage/migrations/{id}/retry": {
+      "post": {
+        "operationId": "retryStorageMigration",
+        "summary": "为失败项创建重试任务",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/taskId"
+          },
+          {
+            "$ref": "#/components/parameters/account"
+          },
+          {
+            "$ref": "#/components/parameters/operation"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Retry"
+              },
+              "example": {
+                "version": 2
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "单个迁移任务",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Migration"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "yechuan_session"
+      }
+    },
+    "parameters": {
+      "taskId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "description": "任务 ID",
+          "pattern": "^[a-f0-9]{32}$"
+        }
+      },
+      "operation": {
+        "name": "X-Operation-Id",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "description": "每次操作生成新的 UUID，使用小写和连字符",
+          "format": "uuid",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+        }
+      },
+      "account": {
+        "name": "X-Expected-User",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "description": "当前登录用户 ID",
+          "pattern": "^[a-f0-9]{32}$"
+        }
+      },
+      "page": {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "页码",
+          "maximum": 2147483647,
+          "default": 1
+        }
+      },
+      "pageSize": {
+        "name": "pageSize",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "每页条数",
+          "maximum": 100,
+          "default": 20
+        }
+      }
+    },
+    "schemas": {
+      "Start": {
+        "type": "object",
+        "description": "按当前存量创建任务，来源与目标必须分别为 mysql 和 cos，方向可互换",
+        "properties": {
+          "source": {
+            "type": "string",
+            "description": "来源存储",
+            "enum": ["mysql", "cos"]
+          },
+          "target": {
+            "type": "string",
+            "description": "目标存储，必须与来源不同",
+            "enum": ["mysql", "cos"]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "存储配置版本，0 表示使用环境配置",
+            "maximum": 4294967295
+          }
+        },
+        "required": ["source", "target", "version"],
+        "additionalProperties": false
+      },
+      "Retry": {
+        "type": "object",
+        "description": "沿用原方向，仅重试仍在来源的失败记录。使用最新预览版本",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "存储配置版本，0 表示使用环境配置",
+            "maximum": 4294967295
+          }
+        },
+        "required": ["version"],
+        "additionalProperties": false
+      },
+      "Cancel": {
+        "type": "object",
+        "description": "请提交空 JSON 对象",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "Preview": {
+        "type": "object",
+        "description": "预览统计",
+        "properties": {
+          "source": {
+            "type": "string",
+            "description": "来源存储",
+            "enum": ["mysql", "cos"]
+          },
+          "target": {
+            "type": "string",
+            "description": "目标存储，必须与来源不同",
+            "enum": ["mysql", "cos"]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "存储配置版本，0 表示使用环境配置",
+            "maximum": 4294967295
+          },
+          "assets": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "图片及附件记录数"
+          },
+          "imports": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "导入原件数"
+          },
+          "totalFiles": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "文件总数"
+          },
+          "totalBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "文件总字节数"
+          },
+          "configured": {
+            "type": "boolean",
+            "description": "已配置匹配的 COS 凭据，仍需另行测试连接"
+          },
+          "activeId": {
+            "type": "string",
+            "description": "活动任务 ID，空闲时为空字符串",
+            "pattern": "^([a-f0-9]{32})?$"
+          }
+        },
+        "required": [
+          "source",
+          "target",
+          "version",
+          "assets",
+          "imports",
+          "totalFiles",
+          "totalBytes",
+          "configured",
+          "activeId"
+        ],
+        "additionalProperties": false
+      },
+      "Migration": {
+        "type": "object",
+        "description": "单个迁移任务",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "任务 ID",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "createdBy": {
+            "type": "string",
+            "description": "发起人账号 ID",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "source": {
+            "type": "string",
+            "description": "来源存储",
+            "enum": ["mysql", "cos"]
+          },
+          "target": {
+            "type": "string",
+            "description": "目标存储，必须与来源不同",
+            "enum": ["mysql", "cos"]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "存储配置版本，0 表示使用环境配置",
+            "maximum": 4294967295
+          },
+          "retryOf": {
+            "type": "string",
+            "description": "原任务 ID，普通任务为空字符串",
+            "pattern": "^([a-f0-9]{32})?$"
+          },
+          "status": {
+            "type": "string",
+            "description": "queued、running、cancelling 为活动状态，其余为终态",
+            "enum": [
+              "queued",
+              "running",
+              "cancelling",
+              "completed",
+              "partial",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "assets": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "图片及附件记录数"
+          },
+          "imports": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "导入原件数"
+          },
+          "totalFiles": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "文件总数"
+          },
+          "totalBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "文件总字节数"
+          },
+          "succeeded": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "成功数"
+          },
+          "failed": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "失败数"
+          },
+          "remaining": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "未处理数，含当前正在处理的文件"
+          },
+          "movedBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "已成功切换的字节数"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "创建时间",
+            "format": "date-time",
+            "nullable": false
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "最后进度或状态变化时间",
+            "format": "date-time",
+            "nullable": false
+          },
+          "finishedAt": {
+            "type": "string",
+            "description": "完成时间，未完成时为 null",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "createdBy",
+          "source",
+          "target",
+          "version",
+          "retryOf",
+          "status",
+          "assets",
+          "imports",
+          "totalFiles",
+          "totalBytes",
+          "succeeded",
+          "failed",
+          "remaining",
+          "movedBytes",
+          "createdAt",
+          "updatedAt",
+          "finishedAt"
+        ],
+        "additionalProperties": false
+      },
+      "Failure": {
+        "type": "object",
+        "description": "文件迁移失败项",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "文件类别",
+            "enum": ["assets", "imports"]
+          },
+          "recordId": {
+            "type": "string",
+            "description": "附件 ID 或导入原件所属文集 ID",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "文件字节数"
+          },
+          "code": {
+            "type": "string",
+            "description": "单文件失败码",
+            "enum": [
+              "source_changed",
+              "file_integrity",
+              "file_storage_unavailable",
+              "storage_config_changed",
+              "file_migration_failed"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "脱敏失败提示"
+          }
+        },
+        "required": ["kind", "recordId", "sizeBytes", "code", "message"],
+        "additionalProperties": false
+      },
+      "MigrationPage": {
+        "type": "object",
+        "description": "按创建时间、任务 ID 倒序",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Migration"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "总记录数"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "页码",
+            "maximum": 2147483647,
+            "default": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "每页条数",
+            "maximum": 100,
+            "default": 20
+          }
+        },
+        "required": ["items", "total", "page", "pageSize"],
+        "additionalProperties": false
+      },
+      "FailurePage": {
+        "type": "object",
+        "description": "按文件类别、记录 ID 升序",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Failure"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "总记录数"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "页码",
+            "maximum": 2147483647,
+            "default": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "每页条数",
+            "maximum": 100,
+            "default": 20
+          }
+        },
+        "required": ["items", "total", "page", "pageSize"],
+        "additionalProperties": false
+      },
+      "Problem": {
+        "type": "object",
+        "description": "请求错误",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "错误码"
+          },
+          "message": {
+            "type": "string",
+            "description": "提示信息"
+          },
+          "requestId": {
+            "type": "string",
+            "description": "请求标识"
+          }
+        },
+        "required": ["code", "message", "requestId"],
+        "additionalProperties": false
+      }
+    },
+    "responses": {
+      "Problem": {
+        "description": "参数错误、登录或权限问题、任务不存在、状态冲突或服务异常。按 HTTP 状态与 code 处理",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "code": "migration_busy",
+              "message": "已有文件迁移任务在执行，请等待任务结束后再操作",
+              "requestId": "5a7fd71f36094bfabc6735dd55b928ae"
+            }
+          }
+        }
+      }
+    }
+  }
+}
