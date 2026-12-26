@@ -5,7 +5,7 @@
 <p align="center">汇万千文字，成知识之川。</p>
 
 <p align="center">
-  <a href="https://doc.xinzhizhu510.cn/#share/caa7204aee00765428bc8b741ba23ca19de4ce84ddada837466c9bb0ef4e0e39">在线使用手册</a> ·
+  <a href="https://doc.xinzhizhu510.cn/#share/d19e8cf43165b5889cd9f40068a469410509272fe79bbdaa7d4be15eca1d958a">在线使用手册</a> ·
   <a href="docs/install.md">安装与部署</a> ·
   <a href="docs/guide/08-import-export.md">从 MrDoc 迁移</a> ·
   <a href="https://github.com/xinzhizhu510/yechuan/releases">下载发行版</a>
@@ -43,7 +43,7 @@ make setup-code
 
 ## 使用手册
 
-无需登录即可在页川中[阅读 v0.1.0 在线手册](https://doc.xinzhizhu510.cn/#share/caa7204aee00765428bc8b741ba23ca19de4ce84ddada837466c9bb0ef4e0e39)。也可以在 GitHub 上[查阅 Markdown 原文](docs/guide/README.md)，或下载发行版中的 `yechuan-guide.html` 离线查看。
+无需登录即可[阅读在线手册](https://doc.xinzhizhu510.cn/#share/d19e8cf43165b5889cd9f40068a469410509272fe79bbdaa7d4be15eca1d958a)，查看最新发布的内容。也可以在 GitHub 上[查阅 Markdown 原文](docs/guide/README.md)，或下载发行版中的 `yechuan-guide.html` 离线查看。
 
 想把手册导入自己的页川？下载发行版中的 `yechuan-guide.zip`，在工作台右上角点击「导入」，预览后确认。导入的文章是私有草稿，你可以按团队需要修改。
 
