@@ -1,34 +1,14 @@
 import MarkdownIt from "markdown-it";
 import { guideFooter } from "./guideNavigation.ts";
 import mark from "markdown-it-mark";
-import hljs from "highlight.js/lib/core";
-import typescript from "highlight.js/lib/languages/typescript";
-import javascript from "highlight.js/lib/languages/javascript";
-import go from "highlight.js/lib/languages/go";
-import python from "highlight.js/lib/languages/python";
-import bash from "highlight.js/lib/languages/bash";
-import json from "highlight.js/lib/languages/json";
-import sql from "highlight.js/lib/languages/sql";
-for (const [name, lang] of Object.entries({
-  typescript,
-  javascript,
-  go,
-  python,
-  bash,
-  json,
-  sql,
-}))
-  hljs.registerLanguage(name, lang);
+import { highlightCode } from "./lib/codeHighlight.ts";
+export { highlightCode };
+
 export interface Article {
   id: string;
   title: string;
   section: string;
   body: string;
-}
-export function highlightCode(text: string, lang: string) {
-  return lang && hljs.getLanguage(lang)
-    ? hljs.highlight(text, { language: lang, ignoreIllegals: true }).value
-    : "";
 }
 const md = new MarkdownIt({
   html: false,
@@ -113,6 +93,7 @@ export type Block = {
   end: number;
   html: string;
   headingLevel?: number;
+  thematicBreak?: boolean;
   code?: string;
   language?: string;
 };
@@ -203,6 +184,7 @@ export function render(body: string, guest?: GuestRender, scope = "") {
         start: from + 1,
         end: to,
         html,
+        ...(first.type === "hr" ? { thematicBreak: true } : {}),
         ...(first.type === "heading_open"
           ? { headingLevel: Number(first.tag[1]) }
           : {}),

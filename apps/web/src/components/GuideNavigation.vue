@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BookOpen, ChevronLeft, ChevronRight } from "@lucide/vue";
+import { BookOpen, ChevronLeft, ChevronRight, ListTree } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import type { chapterNavigation } from "@/guideNavigation";
@@ -25,21 +25,38 @@ defineProps<{ links: NonNullable<ReturnType<typeof chapterNavigation>> }>();
           :title="links.previous.title"
           :aria-label="'上一篇 · ' + links.previous.title"
         >
-          <ChevronLeft aria-hidden="true" />上一篇
+          <ChevronLeft aria-hidden="true" />
+          <span class="hidden @min-[17rem]:inline">上一篇</span>
           <span class="hidden truncate @lg:block"
             >· {{ links.previous.title }}</span
           >
         </Button>
       </div>
-      <Button
-        as="a"
-        variant="link"
-        size="sm"
-        :href="links.home.href"
-        :data-guest-doc="links.home.guestId"
-      >
-        <BookOpen class="hidden @sm:block" aria-hidden="true" />返回手册
-      </Button>
+      <div class="flex flex-col items-center @sm:flex-row">
+        <Button
+          as="a"
+          variant="link"
+          size="sm"
+          :href="links.home.href"
+          :data-guest-doc="links.home.guestId"
+          :title="links.home.title"
+        >
+          <BookOpen class="hidden @sm:block" aria-hidden="true" />
+          {{ links.home.label }}
+        </Button>
+        <Button
+          v-if="links.directory"
+          as="a"
+          variant="link"
+          size="sm"
+          :href="links.directory.href"
+          :data-guest-doc="links.directory.guestId"
+          :title="links.directory.title"
+        >
+          <ListTree class="hidden @sm:block" aria-hidden="true" />
+          全部功能
+        </Button>
+      </div>
       <div class="flex min-w-0 justify-end">
         <Button
           v-if="links.next"
@@ -52,7 +69,8 @@ defineProps<{ links: NonNullable<ReturnType<typeof chapterNavigation>> }>();
           :title="links.next.title"
           :aria-label="'下一篇 · ' + links.next.title"
         >
-          下一篇<span class="hidden truncate @lg:block"
+          <span class="hidden @min-[17rem]:inline">下一篇</span>
+          <span class="hidden truncate @lg:block"
             >· {{ links.next.title }}</span
           >
           <ChevronRight aria-hidden="true" />

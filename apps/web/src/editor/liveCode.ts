@@ -1,7 +1,7 @@
 import { syntaxTree } from "@codemirror/language";
 import type { EditorState, Range } from "@codemirror/state";
 import { Decoration, EditorView } from "@codemirror/view";
-import { highlightCode } from "@/workspace";
+import { highlightCode, maxHighlightLength } from "@/lib/codeHighlight";
 import { codeType } from "@/typography";
 
 export const liveCodeTheme = EditorView.theme({
@@ -86,7 +86,11 @@ export function decorateCode(
   const start = first.to + 1;
   const end = closed ? last.from : to;
   // 超长代码保留整块背景和编辑能力，避免同步分词阻塞输入。
-  if (info?.name !== "CodeInfo" || start >= end || end - start > 64 * 1024)
+  if (
+    info?.name !== "CodeInfo" ||
+    start >= end ||
+    end - start > maxHighlightLength
+  )
     return;
   const language = doc.sliceString(info.from, info.to).split(/\s+/, 1)[0];
   // 只沿用当前编辑器上一版的相对位置。其他段落打字不重新给整篇代码分词。

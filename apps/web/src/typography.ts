@@ -105,6 +105,7 @@ const css = {
     boxDecorationBreak: "clone",
   },
   pre: codeType,
+  ".md-code pre": { borderRadius: "0" },
   table: {
     fontSize: tableSize / bodySize + "em",
     lineHeight: "1.55",

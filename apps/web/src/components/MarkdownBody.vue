@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, shallowRef, ref, watch } from "vue";
-import { Copy, Expand } from "@lucide/vue";
+import { Expand } from "@lucide/vue";
 import { toast } from "@/lib/feedback";
 import { vMarkdownScroll } from "@/lib/markdownScroll";
 import { blockGap } from "@/typography";
 import IconButton from "./IconButton.vue";
+import MarkdownCode from "./MarkdownCode.vue";
 import GuideNavigation from "./GuideNavigation.vue";
 import { chapterNavigation, type ChapterContext } from "@/guideNavigation";
 import type { Content } from "@/workspace";
@@ -21,6 +22,13 @@ const props = withDefaults(
 const navigation = computed(() =>
   chapterNavigation(props.content.guide, props.chapters),
 );
+// 导航组件自带分隔线。只有末段确实升级为导航时才合并它紧邻的横线。
+const visibleBlocks = computed(() => {
+  const blocks = props.content.blocks;
+  return navigation.value && blocks.at(-2)?.thematicBreak
+    ? blocks.toSpliced(-2, 1)
+    : blocks;
+});
 const ImagePreview = defineAsyncComponent(() => import("./ImagePreview.vue"));
 const body = ref<HTMLElement>();
 const copying = ref(false);
@@ -88,29 +96,16 @@ function follow(event: MouseEvent) {
 <template>
   <div ref="body" class="min-w-0" @click="follow">
     <div
-      v-for="(block, index) in content.blocks"
+      v-for="(block, index) in visibleBlocks"
       :key="block.start"
       :data-line="block.start"
       :data-md-gap="
-        index && !(navigation && index === content.blocks.length - 1)
-          ? blockGap(content.blocks[index - 1].headingLevel, block.headingLevel)
+        index && !(navigation && index === visibleBlocks.length - 1)
+          ? blockGap(visibleBlocks[index - 1].headingLevel, block.headingLevel)
           : undefined
       "
       class="flow-root min-w-0 wrap-anywhere"
     >
-      <div
-        v-if="block.code !== undefined"
-        class="not-prose mb-1 flex items-center justify-between gap-2 text-xs text-muted-foreground"
-      >
-        <span class="truncate">{{ block.language || "代码" }}</span>
-        <IconButton
-          v-if="allowCopy"
-          label="复制代码"
-          :disabled="copying"
-          @click="copy(block.code)"
-          ><Copy
-        /></IconButton>
-      </div>
       <div
         v-if="block.html.includes('<img ')"
         class="not-prose float-right ml-2"
@@ -120,8 +115,16 @@ function follow(event: MouseEvent) {
         /></IconButton>
       </div>
       <GuideNavigation
-        v-if="navigation && index === content.blocks.length - 1"
+        v-if="navigation && index === visibleBlocks.length - 1"
         :links="navigation"
+      />
+      <MarkdownCode
+        v-else-if="block.code !== undefined"
+        :block="block"
+        :allow-copy="allowCopy"
+        :copying="copying"
+        @copy="copy"
+        @expand="previewBlock(block.start)"
       />
       <div
         v-else

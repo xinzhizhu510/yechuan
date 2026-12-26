@@ -105,3 +105,128 @@ test("访客导航只使用当次分享可读的文档、顺序和标题，不�
   assert(!single.html.includes("#book/"));
   assert(!single.html.includes("data-guest-doc"));
 });
+
+const directory = { ...home, id: "5".repeat(32), title: "全部功能与流程目录" };
+const guide = "[阅读指南](" + href(home.id) + ")";
+const centers = guide + " · [全部功能](" + href(directory.id) + ")";
+const prevLabel = "[上一篇](" + href(before.id) + ")";
+const nextLabel = "[下一篇](" + href(next.id) + ")";
+const chapter = [prevLabel, centers, nextLabel].join(" · ");
+const nested = [before, now, next].map((item) => ({
+  ...item,
+  parentId: "a".repeat(32),
+}));
+
+test("双入口导航按当前子目录找前后篇，兼容无标题的首篇、末篇和调序", () => {
+  const items = [directory, home, ...nested].reverse();
+  const first = chapterNavigation(
+    render("正文\n\n---\n\n" + centers + " · " + nextLabel).guide,
+    { ...context, items, currentId: before.id },
+  );
+  assert.equal(first?.previous, undefined);
+  assert.equal(first?.home.label, "阅读指南");
+  assert.equal(first?.home.href, href(home.id));
+  assert.equal(first?.directory?.href, href(directory.id));
+  assert.equal(first?.next?.href, href(now.id));
+
+  const last = chapterNavigation(render(prevLabel + " · " + centers).guide, {
+    ...context,
+    items,
+    currentId: next.id,
+  });
+  assert.equal(last?.previous?.href, href(now.id));
+  assert.equal(last?.next, undefined);
+
+  const changed = chapterNavigation(render(chapter).guide, {
+    ...context,
+    items: [
+      home,
+      directory,
+      { ...nested[2], title: "移到最前", position: 0 },
+      nested[1],
+      { ...nested[0], deleted: true },
+      {
+        ...home,
+        kind: "folder",
+        id: "6".repeat(32),
+        parentId: nested[1].parentId,
+      },
+      { ...next, id: "7".repeat(32), parentId: "b".repeat(32) },
+    ],
+  });
+  assert.equal(changed?.previous?.title, "移到最前");
+  assert.equal(changed?.next, undefined);
+});
+
+test("索引文档只展示所写的中心入口，根层正文也不会把目录当成相邻章节", () => {
+  const items = [home, directory, ...chapters.slice(1)];
+  const current = { ...context, items };
+  for (const body of [guide, centers]) {
+    const nav = chapterNavigation(render(body).guide, current);
+    assert.equal(nav?.home.href, href(home.id));
+    assert.equal(
+      nav?.directory?.title,
+      body === centers ? directory.title : undefined,
+    );
+    assert.equal(nav?.previous, undefined);
+    assert.equal(nav?.next, undefined);
+  }
+  const first = chapterNavigation(render(chapter).guide, {
+    ...current,
+    currentId: before.id,
+  });
+  assert.equal(first?.previous, undefined);
+  assert.equal(first?.next?.href, href(now.id));
+  for (const id of [home.id, directory.id, "e".repeat(32)])
+    assert.equal(
+      chapterNavigation(render(chapter).guide, { ...current, currentId: id }),
+      undefined,
+    );
+});
+
+test("链接顺序、目标与段落结构必须符合站内导航规范", () => {
+  for (const body of [
+    "更多 " + centers,
+    centers + " 。",
+    centers + "\n\n继续阅读",
+    "> " + chapter,
+    "- " + chapter,
+    "~~~md\n" + chapter + "\n~~~",
+    chapter.replace("阅读指南", "其他链接"),
+    centers + " · " + guide,
+    centers.replace(directory.id, home.id),
+    centers.replace(href(directory.id), "https://example.org"),
+    chapter.replace(book, "c".repeat(32)),
+    centers.replace(
+      href(directory.id),
+      href(directory.id).replace(book, "c".repeat(32)),
+    ),
+    nextLabel + " · " + centers,
+    chapter + " · " + nextLabel,
+  ])
+    assert.equal(render(body).guide, undefined, body);
+});
+
+test("分享只渲染可见的目录入口和同级页面，隐藏目标不会跟随导航元数据", () => {
+  const items = [home, nested[1], nested[0]];
+  const content = render(chapter, {
+    ...guest,
+    documents: new Set(items.map((i) => i.id)),
+  });
+  const nav = chapterNavigation(content.guide, { currentId: now.id, items });
+  assert.equal(nav?.home.guestId, home.id);
+  assert.equal(nav?.directory, undefined);
+  assert.equal(nav?.previous, undefined);
+  assert.equal(nav?.next?.guestId, before.id);
+  const output = JSON.stringify([content.guide, content.html, nav]);
+  for (const hidden of [next.id, directory.id, "#book/"])
+    assert(!output.includes(hidden));
+  const visible = [...items, directory];
+  const restored = chapterNavigation(
+    render(chapter, { ...guest, documents: new Set(visible.map((i) => i.id)) })
+      .guide,
+    { currentId: now.id, items: visible },
+  );
+  assert.equal(restored?.directory?.guestId, directory.id);
+  assert.equal(restored?.directory?.href, "#document");
+});
