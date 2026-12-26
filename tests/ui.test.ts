@@ -128,7 +128,7 @@ function checkControls(filename: string, children: Children) {
       if (/^(?:v-bind:|:)?style=/.test(raw))
         assert.match(
           raw,
-          /^:style="\{\s*fontSize:\s*(?:zoom \+ '%'|'inherit')\s*\}"$/,
+          /^:style="\{\s*fontSize:\s*(?:markdownFontSize\(zoom\)|'inherit')\s*\}"$/,
           location + " 业务层内联样式只允许正文缩放",
         );
       if (/^(?:v-bind:|:)?class=/.test(raw)) {
@@ -231,6 +231,7 @@ test("检查可识别模拟控件、弹层立即销毁、绕过公共布局和�
     '<Dialog v-if="opened" open/>',
     '<Button class="hover:bg-red-600"/>',
     '<Card :style="{top:y}"/>',
+    "<div :style=\"{ fontSize: zoom + '%' }\"/>",
     '<Toaster position="top-center"/>',
     '<form @submit.prevent="save"/>',
     '<FormError :message="error"/>',

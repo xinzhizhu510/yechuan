@@ -51,6 +51,7 @@ import {
 
 import IconButton from "@/components/IconButton.vue";
 import MarkdownBody from "@/components/MarkdownBody.vue";
+import { markdownFontSize } from "@/typography";
 import { extractTitle, type Content } from "@/workspace";
 import { message } from "@/api";
 import { toast } from "@/lib/feedback";
@@ -436,7 +437,7 @@ useEventListener(window, "resize", hide);
     <div
       v-motion:document.change="mode"
       class="flex min-h-0 min-w-0 flex-1 max-md:flex-col"
-      :style="{ fontSize: zoom + '%' }"
+      :style="{ fontSize: markdownFontSize(zoom) }"
     >
       <ScrollArea
         ref="editorArea"
@@ -538,7 +539,10 @@ useEventListener(window, "resize", hide);
             /></IconButton>
           </div>
           <DocumentTitle :title="title" :first-title="content.firstTitle" />
-          <MarkdownBody :content="content" />
+          <MarkdownBody
+            :content="content"
+            :chapters="{ currentId: documentId, items: entries, bookId: book }"
+          />
         </article>
       </ScrollArea>
     </div>

@@ -28,6 +28,39 @@ const pages = [
   "docs/install.md",
   ...chapters.map((n) => join(root, n)),
 ];
+const sources = pages.map((file) => readFileSync(file, "utf8"));
+const titles = sources.map((source, i) => {
+  const title = source.match(/^# (.+)$/m)?.[1].trim();
+  assert.ok(title && title.length < 120, pages[i]);
+  return title;
+});
+assert.equal(new Set(titles).size, titles.length, "手册章节标题重复");
+
+// ZIP 保留可独立阅读的 Markdown 链接。离线版用同一顺序生成页内跳转，
+// 同时核对原文章末的目标，防止调序或改名后仍指向旧章节。
+function chapterFooter(index) {
+  const markdown = [];
+  const links = [];
+  function link(target, label, slot) {
+    const title = target === 0 ? label : label + " · " + titles[target];
+    const href = relative(dirname(pages[index]), pages[target]);
+    markdown.push(`[${title}](${href})`);
+    const extra =
+      target === 0
+        ? ""
+        : `<span> · ${md.utils.escapeHtml(titles[target])}</span>`;
+    links.push(
+      `<a class="${slot}" href="#p${target}" aria-label="${md.utils.escapeHtml(title)}">${label}${extra}</a>`,
+    );
+  }
+  if (index > 1) link(index - 1, "上一篇", "previous");
+  link(0, "返回手册", "home");
+  if (index + 1 < pages.length) link(index + 1, "下一篇", "next");
+  return {
+    source: markdown.join(" · "),
+    html: `<nav class="chapters" aria-label="手册章节导航">${links.join("")}</nav>`,
+  };
+}
 const files = new Map(),
   items = [],
   sections = [],
@@ -66,13 +99,9 @@ for (const file of [
   validate(file, readFileSync(file, "utf8"));
 }
 for (const [i, file] of pages.entries()) {
-  const source = readFileSync(file, "utf8");
+  const source = sources[i];
   validate(file, source);
-  const title = source.match(/^# (.+)$/m)?.[1].trim();
-  assert.ok(
-    title && title.length < 120 && !items.some((t) => t.title === title),
-    file,
-  );
+  const title = titles[i];
   const path = relative("docs", file);
   const content = source.replace(
     /(\]\()([^) \n]+)(\))/g,
@@ -91,8 +120,16 @@ for (const [i, file] of pages.entries()) {
   );
   files.set(path, Buffer.from(content));
   items.push({ kind: "doc", title, path, parent: -1 });
+  const footer = i ? chapterFooter(i) : null;
+  if (footer)
+    assert.ok(
+      content.trimEnd().endsWith("\n\n" + footer.source),
+      file + " 章末导航与目录不符",
+    );
   const body = md
-    .render(content)
+    .render(
+      footer ? content.trimEnd().slice(0, -footer.source.length) : content,
+    )
     .replace(/(href|src)="([^"]+)"/g, (m, k, u) => {
       const target = localPath(file, u);
       if (!target) return m;
@@ -113,7 +150,8 @@ for (const [i, file] of pages.entries()) {
       i +
       '">' +
       body +
-      '<a class="top" href="#menu">回到目录 ↑</a></article>',
+      (footer?.html ?? '<a class="top" href="#menu">回到目录 ↑</a>') +
+      "</article>",
   );
 }
 const manifest = {

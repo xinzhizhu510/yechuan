@@ -32,12 +32,15 @@ import {
 } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import MarkdownBody from "./MarkdownBody.vue";
+import { markdownFontSize } from "@/typography";
 import type { render } from "@/workspace";
+import type { ChapterContext } from "@/guideNavigation";
 const props = withDefaults(
   defineProps<{
     title: string;
     body: string;
     content: ReturnType<typeof render>;
+    chapters?: ChapterContext;
     zoom: number;
     // 对照与历史预览省略此项，避免为不可展开的桌面侧栏渲染完整目录。
     outline?: boolean;
@@ -185,7 +188,7 @@ function onScroll() {
         ref="article"
         v-motion:document.change="!!source"
         class="prose prose-neutral dark:prose-invert mx-auto max-w-4xl px-5 pt-6 pb-[25vh] wrap-anywhere md:px-7"
-        :style="{ fontSize: zoom + '%' }"
+        :style="{ fontSize: markdownFontSize(zoom) }"
       >
         <div
           v-if="content.headings.length || properties"
@@ -207,7 +210,12 @@ function onScroll() {
           ref="sourceText"
           class="overflow-visible whitespace-pre-wrap wrap-anywhere"
           >{{ body }}</pre>
-        <MarkdownBody v-else :content="content" :allow-copy="allowCopy" />
+        <MarkdownBody
+          v-else
+          :content="content"
+          :allow-copy="allowCopy"
+          :chapters="chapters"
+        />
       </article>
     </ScrollArea>
     <DocumentSidePanel v-if="wide && outline !== undefined" :open="outline">

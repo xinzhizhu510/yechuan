@@ -288,6 +288,7 @@ onScopeDispose(() => {
       :title="doc.title"
       :body="doc.body"
       :content="content"
+      :chapters="{ currentId: doc.id, items: tree.items }"
       :zoom="100"
       :allow-copy="tree.allowCopy"
       :outline="outline && !!content.headings.length"

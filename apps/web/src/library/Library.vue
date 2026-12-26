@@ -1028,6 +1028,11 @@ function toggleEdit() {
               :title="title"
               :body="body"
               :content="content"
+              :chapters="{
+                currentId: current.id,
+                items: entries,
+                bookId: book.id,
+              }"
               :zoom="zoom"
               :outline="outline && !compare"
               :properties="properties"

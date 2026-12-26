@@ -11,6 +11,7 @@ import {
 } from "vue";
 import { useEventListener } from "@vueuse/core";
 import { useTheme } from "@/composables/useTheme";
+import { bodyLeading } from "@/typography";
 import { oneDark } from "@codemirror/theme-one-dark";
 import {
   Compartment,
@@ -43,7 +44,11 @@ import type { Mode, Position } from "./mode";
 
 const editorFocus = EditorView.theme({
   // 源码和即时编辑都已自动折行，滚动与预览同步统一由外层 ScrollArea 负责。
-  ".cm-scroller": { overflow: "visible", height: "auto" },
+  ".cm-scroller": {
+    overflow: "visible",
+    height: "auto",
+    lineHeight: bodyLeading,
+  },
   "&.cm-focused": { outline: "none" },
   "&.cm-focused[data-keyboard-focus]": {
     outline: "2px solid var(--ring)",
@@ -155,7 +160,7 @@ export function useMarkdown(
       : [
           lineNumbers(),
           EditorView.contentAttributes.of({
-            class: "font-mono leading-relaxed",
+            class: "font-mono",
           }),
         ];
   const permission = () => [

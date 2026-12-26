@@ -6,7 +6,7 @@ import {
   type Range,
 } from "@codemirror/state";
 import { Decoration, EditorView } from "@codemirror/view";
-import { blockGap, bodyLeading } from "@/typography";
+import { blockGap } from "@/typography";
 import { decorateCode, liveCodeTheme, type CodeCache } from "./liveCode";
 import { Marker, MediaPreview } from "./liveWidgets";
 
@@ -325,7 +325,7 @@ export const liveBlocks = [
   }),
   EditorView.theme({
     "&": { backgroundColor: "transparent" },
-    ".cm-scroller": { fontFamily: "inherit", lineHeight: bodyLeading },
+    ".cm-scroller": { fontFamily: "inherit" },
     ".cm-content": {
       fontSize: "inherit",
       padding: "0",

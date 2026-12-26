@@ -94,3 +94,5 @@ location / {
 不要用删除卷的方式修复启动问题。请备份数据库、配置主密钥和已启用的对象存储。升级预构建包时，在新目录解压，安全复制原 `.env` 并保留原项目名，确认数据库卷、镜像版本和回退方案，再使用 `sh install.sh`。从源码版迁移到预构建版前应单独验证项目名及卷映射。
 
 接下来可以[导入 MrDoc](guide/08-import-export.md)、[创建团队](guide/04-spaces.md)或查阅[故障排查](guide/13-faq.md)。
+
+[返回手册](guide/README.md) · [下一篇 · 第一次使用](guide/01-first-steps.md)
