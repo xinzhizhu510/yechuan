@@ -1,6 +1,16 @@
-// 阅读页和 CodeMirror 都以用户当前字号为基准。段距与行高分开，避免在标题两端叠加留白。
+// 100% 时按浏览器的根字号计算，避免嵌套在小字号面板里的预览被二次缩小。
+const bodySize = 15;
+const tableSize = 14;
+const codeSize = 13;
+export function markdownFontSize(zoom: number) {
+  return (bodySize / 16) * (zoom / 100) + "rem";
+}
+
 export const bodyLeading = "1.65";
-export const codeType = { fontSize: "0.875em", lineHeight: "1.55" };
+export const codeType = {
+  fontSize: codeSize / bodySize + "em",
+  lineHeight: "1.55",
+};
 const gaps = {
   paragraph: 0.8125,
   section: 1.625,
@@ -16,32 +26,36 @@ export function blockGap(previous?: number, current?: number) {
   return "paragraph";
 }
 
-// 每一级都使用相同的标题参数，避免中英文长标题换行时行距过窄。
+// 阅读页和即时编辑共用每级标题的比例，标题留白仍按正文字号计算。
 const headings = [
-  { size: 1.875, leading: 1.35, weight: 700 },
-  { size: 1.375, leading: 1.4, weight: 700 },
-  { size: 1.1875, leading: 1.45, weight: 600 },
-  { size: 1.0625, leading: 1.5, weight: 600 },
-  { size: 1, leading: 1.5, weight: 600 },
-  { size: 0.9375, leading: 1.5, weight: 600 },
+  { size: 26, leading: 1.35, weight: 700 },
+  { size: 21, leading: 1.4, weight: 700 },
+  { size: 18, leading: 1.45, weight: 600 },
+  { size: 16, leading: 1.5, weight: 600 },
+  { size: 15, leading: 1.5, weight: 600 },
+  { size: 14, leading: 1.5, weight: 600 },
 ];
 
 const css = {
+  fontSize: markdownFontSize(100),
   lineHeight: bodyLeading,
   ...Object.fromEntries(
-    headings.map(({ size, leading, weight }, index) => [
-      `h${index + 1}, .cm-md-heading[aria-level="${index + 1}"]`,
-      {
-        "--md-heading-size": String(size),
-        "--md-heading-after":
-          (index === 0 ? gaps.afterTitle : gaps.afterHeading) / size + "em",
-        fontSize: size + "em",
-        lineHeight: String(leading),
-        fontWeight: String(weight),
-        textWrapStyle: "balance",
-        color: "var(--tw-prose-headings)",
-      },
-    ]),
+    headings.map(({ size, leading, weight }, index) => {
+      const ratio = size / bodySize;
+      return [
+        `h${index + 1}, .cm-md-heading[aria-level="${index + 1}"]`,
+        {
+          "--md-heading-size": String(ratio),
+          "--md-heading-after":
+            (index === 0 ? gaps.afterTitle : gaps.afterHeading) / ratio + "em",
+          fontSize: ratio + "em",
+          lineHeight: String(leading),
+          fontWeight: String(weight),
+          textWrapStyle: "balance",
+          color: "var(--tw-prose-headings)",
+        },
+      ];
+    }),
   ),
   "h1 strong, h2 strong, h3 strong, .cm-md-heading strong": {
     fontWeight: "inherit",
@@ -82,6 +96,7 @@ const css = {
   "code::before": { content: "none" },
   "code::after": { content: "none" },
   ":not(pre) > code": {
+    fontSize: codeType.fontSize,
     fontWeight: "500",
     fontFamily: "var(--font-mono)",
     backgroundColor: "var(--muted)",
@@ -90,7 +105,13 @@ const css = {
     boxDecorationBreak: "clone",
   },
   pre: codeType,
-  table: { lineHeight: "1.55", marginTop: "0", marginBottom: "0" },
+  table: {
+    fontSize: tableSize / bodySize + "em",
+    lineHeight: "1.55",
+    marginTop: "0",
+    marginBottom: "0",
+  },
+  "table :not(pre) > code": { fontSize: codeSize / tableSize + "em" },
   img: { marginTop: "0", marginBottom: "0" },
   "p > img:not(:only-child)": { marginBlock: "0.5em" },
   a: { textUnderlineOffset: "0.18em" },

@@ -1,16 +1,25 @@
 <script setup lang="ts">
-import { defineAsyncComponent, shallowRef, ref, watch } from "vue";
+import { computed, defineAsyncComponent, shallowRef, ref, watch } from "vue";
 import { Copy, Expand } from "@lucide/vue";
 import { toast } from "@/lib/feedback";
 import { vMarkdownScroll } from "@/lib/markdownScroll";
 import { blockGap } from "@/typography";
 import IconButton from "./IconButton.vue";
+import GuideNavigation from "./GuideNavigation.vue";
+import { chapterNavigation, type ChapterContext } from "@/guideNavigation";
 import type { Content } from "@/workspace";
 const props = withDefaults(
-  defineProps<{ content: Content; allowCopy?: boolean }>(),
+  defineProps<{
+    content: Content;
+    allowCopy?: boolean;
+    chapters?: ChapterContext;
+  }>(),
   {
     allowCopy: true,
   },
+);
+const navigation = computed(() =>
+  chapterNavigation(props.content.guide, props.chapters),
 );
 const ImagePreview = defineAsyncComponent(() => import("./ImagePreview.vue"));
 const body = ref<HTMLElement>();
@@ -83,7 +92,7 @@ function follow(event: MouseEvent) {
       :key="block.start"
       :data-line="block.start"
       :data-md-gap="
-        index
+        index && !(navigation && index === content.blocks.length - 1)
           ? blockGap(content.blocks[index - 1].headingLevel, block.headingLevel)
           : undefined
       "
@@ -110,7 +119,12 @@ function follow(event: MouseEvent) {
           ><Expand
         /></IconButton>
       </div>
+      <GuideNavigation
+        v-if="navigation && index === content.blocks.length - 1"
+        :links="navigation"
+      />
       <div
+        v-else
         v-markdown-scroll="block.html"
         class="md-block"
         v-html="block.html"

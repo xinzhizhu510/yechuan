@@ -1,4 +1,5 @@
 import MarkdownIt from "markdown-it";
+import { guideFooter } from "./guideNavigation.ts";
 import mark from "markdown-it-mark";
 import hljs from "highlight.js/lib/core";
 import typescript from "highlight.js/lib/languages/typescript";
@@ -151,6 +152,12 @@ export function sameMarkdownLayout(before: string, after: string) {
 
 export function render(body: string, guest?: GuestRender, scope = "") {
   const tokens = md.parse(body, {});
+  // 取解析后的末段，避免代码块、引用和嵌套列表里的导航示例触发排版。
+  const end = tokens.at(-1);
+  const lastParagraph =
+    end?.type === "paragraph_close" && end.level === 0
+      ? (tokens.at(-2)?.content ?? "")
+      : "";
   // 导入文档可能同时含独立标题和同名首行 H1。只省略重复的展示标题，保留原文、锚点和行号。
   const firstTitle =
     tokens[0]?.type === "heading_open" && tokens[0].tag === "h1"
@@ -213,6 +220,7 @@ export function render(body: string, guest?: GuestRender, scope = "") {
       .match(/[\p{Script=Han}]|[a-z0-9_]+/giu)?.length ?? 0;
   return {
     html: blocks.map((b) => b.html).join(""),
+    guide: guideFooter(lastParagraph, guest?.documents),
     firstTitle,
     headings,
     words,

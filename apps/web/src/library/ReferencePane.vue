@@ -110,6 +110,7 @@ watch(
         :title="doc.title"
         :body="doc.body"
         :content="content"
+        :chapters="{ currentId: doc.id, items: entries, bookId }"
         :zoom="zoom"
       />
     </div>
