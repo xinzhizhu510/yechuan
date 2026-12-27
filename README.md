@@ -27,6 +27,16 @@
 | 在 Codex 中记录排障过程 | 通过[外部助手接入](docs/api/external-assistants.md)授权目录和操作，使用 MCP 或开放 API 保存草稿，在页川核对修改和发布。        |
 | 控制资料去向            | [分享](docs/guide/06-sharing.md)可固定发布版本。附件默认保存在 MySQL，也可以[迁移到私有腾讯云 COS](docs/guide/10-storage.md)。 |
 
+## 用 Codex 记录刚解决的问题
+
+从 [v0.2.0](CHANGELOG.md) 起，页川可以接收 Codex 整理的排障记录。无需为页川配置模型密钥。
+
+1. 管理员在「外部助手管理」开启 MCP。用户在「外部助手接入」为当前设备选择一本文集或一个目录。
+2. 自定义权限，只勾选「搜索文档」和「创建草稿」，即可按标题查重并保存新文章。按[接入指南](docs/guide/07-ai.md)设置令牌，先验证默认位置。
+3. 对 Codex 说「把刚才的问题整理成页川草稿，写清现象、原因、解决步骤和验证结果」。打开返回的文档链接核对草稿，确认后再发布。
+
+[配置与工具清单](docs/api/external-assistants.md) · [可选的页川写作技能](integrations/codex/yechuan/SKILL.md) · [连接排错](docs/guide/13-faq.md)
+
 ## 快速启动
 
 已有 Docker 和 Compose 插件时，可从 [Releases](https://github.com/xinzhizhu510/yechuan/releases) 下载对应 CPU 架构的预构建包，解压后运行 `sh install.sh`。首次启动需要获取 MySQL 8.4.8 镜像。完整步骤见 [Docker 和 1Panel 安装](docs/install.md)。
