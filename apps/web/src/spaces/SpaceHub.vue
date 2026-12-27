@@ -18,6 +18,7 @@ import {
   UserRoundPlus,
   Users,
   Database,
+  Plug,
 } from "@lucide/vue";
 import {
   Sidebar,
@@ -53,6 +54,11 @@ import { roleNames } from "./api";
 const AccountCenter = defineAsyncPage(
   () => import("@/account/AccountCenter.vue"),
 );
+const Connectors = defineAsyncPage(() => import("@/connectors/Personal.vue"));
+const AdminConnectors = defineAsyncPage(() => import("@/connectors/Admin.vue"));
+const AssistantReview = defineAsyncPage(
+  () => import("@/connectors/Review.vue"),
+);
 const PlatformSettings = defineAsyncPage(
   () => import("@/account/PlatformSettings.vue"),
 );
@@ -86,8 +92,22 @@ const {
   refresh,
 } = useSpaces();
 const manager = computed(() => space.value.role !== "member");
+const review = computed(
+  () => /^#account\/review\/([a-f0-9]{32})$/.exec(props.route)?.[1],
+);
+const personalAssistants = computed(
+  () =>
+    !!review.value ||
+    ["#account/connectors/pending", "#account/connectors/events"].includes(
+      props.route,
+    ),
+);
 const key = computed(() =>
-  props.route.startsWith("#invite/") ? "#teams/join" : props.route,
+  personalAssistants.value
+    ? "#account/connectors"
+    : props.route.startsWith("#invite/")
+      ? "#teams/join"
+      : props.route,
 );
 const active = computed(() =>
   props.adminPage ? "#admin/" + props.adminPage : key.value,
@@ -97,6 +117,7 @@ const groups = computed(() => [
     label: "账号",
     items: [
       { id: "#account", title: "个人资料与账号安全", icon: UserRound },
+      { id: "#account/connectors", title: "外部助手接入", icon: Plug },
       { id: "#teams", title: "我的团队", icon: Building2 },
       { id: "#teams/invites", title: "收到的邀请", icon: Mail },
       { id: "#teams/requests", title: "我的加入申请", icon: ClipboardCheck },
@@ -118,6 +139,9 @@ const groups = computed(() => [
         ? [{ id: "#space/ai", title: "AI 模型设置", icon: Sparkles }]
         : []),
       { id: "#space/ai-usage", title: "AI 用量", icon: ChartNoAxesColumn },
+      ...(!space.value.personal && manager.value
+        ? [{ id: "#space/connectors", title: "助手接入策略", icon: Plug }]
+        : []),
       ...(space.value.personal
         ? []
         : [
@@ -156,6 +180,7 @@ const groups = computed(() => [
             },
             { id: "#admin/spaces", title: "团队管理", icon: Building2 },
             { id: "#admin/ai", title: "AI 服务策略", icon: SlidersHorizontal },
+            { id: "#admin/connectors", title: "外部助手管理", icon: Plug },
             { id: "#admin/users", title: "平台账号", icon: Users },
             { id: "#admin/storage", title: "文件存储", icon: Database },
           ],
@@ -165,9 +190,13 @@ const groups = computed(() => [
 ]);
 // 页头、内容与异步占位共用同一份宽度选择，避免切换菜单时各自移动。
 const column = computed(() => {
+  if (review.value) return "wide";
   if (key.value === "#teams") return "cards";
   return [
     "#account",
+    "#account/connectors",
+    "#admin/connectors",
+    "#space/connectors",
     "#teams/new",
     "#teams/join",
     "#space",
@@ -255,8 +284,20 @@ function changed() {
             class="min-w-0 truncate text-lg font-semibold"
             :title="page?.title"
           >
-            {{ page?.title ?? "无法打开页面" }}
+            {{ review ? "核对助手请求" : (page?.title ?? "无法打开页面") }}
           </h1>
+          <div
+            v-if="key === '#account/connectors' && !review"
+            id="connector-actions"
+            class="flex min-w-0 items-center gap-2"
+          />
+          <Button
+            v-if="review"
+            variant="outline"
+            size="sm"
+            @click="go('#account/connectors/pending')"
+            >返回待确认</Button
+          >
           <div
             v-if="key.startsWith('#space')"
             class="flex min-w-0 max-w-[48%] items-center gap-2 text-sm text-muted-foreground"
@@ -286,6 +327,22 @@ function changed() {
             <p>页面不存在或你已无权访问。</p>
             <Button @click="go()">返回文集工作台</Button>
           </div>
+          <AssistantReview v-else-if="review" :id="review" :key="review" />
+          <Connectors
+            v-else-if="key === '#account/connectors'"
+            :pending="route.endsWith('/pending')"
+            :events="route.endsWith('/events')"
+          />
+          <AdminConnectors
+            v-else-if="key === '#admin/connectors' && user.admin"
+            level="platform"
+          />
+          <AdminConnectors
+            v-else-if="
+              key === '#space/connectors' && manager && !space.personal
+            "
+            level="team"
+          />
           <AccountCenter
             v-else-if="key === '#account'"
             :user="user"

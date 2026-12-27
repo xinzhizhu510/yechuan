@@ -4,6 +4,24 @@ import { randomUUID, createHash } from "node:crypto";
 const base = process.argv[2];
 assert.match(base, /^http:\/\/127\.0\.0\.1:\d+$/);
 const zip = readFileSync("output/release/yechuan-guide.zip");
+// 固定必要插图的名称，逐一核对源文件与导入后的字节，防止漏图或用重复图片补足数量。
+const expectedImages = [
+  "ai-format.png",
+  "assistant-review.png",
+  "comments.png",
+  "editor.png",
+  "import.png",
+  "members.png",
+  "search.png",
+  "share.png",
+  "workspace.png",
+];
+assert.deepEqual(
+  readdirSync("docs/guide/images")
+    .filter((f) => f.endsWith(".png"))
+    .sort(),
+  expectedImages,
+);
 let cookie = "";
 async function api(path, data) {
   const multipart = data instanceof FormData;
@@ -46,7 +64,7 @@ function upload(token) {
 const { token, report } = await api("/imports/preview", upload());
 assert.equal(report.format, "yechuan");
 assert.equal(report.documents, 15);
-assert.equal(report.assets, 8);
+assert.equal(report.assets, expectedImages.length);
 assert.deepEqual(report.issues, []);
 const result = await api("/imports/confirm", upload(token));
 const root = "/books/" + result.bookId;
@@ -57,10 +75,9 @@ assert.equal(nodes.length, report.documents);
 assert.ok(nodes.every((n) => !n.published && n.version === 1));
 const checksum = (x) => createHash("sha256").update(x).digest("hex");
 const images = new Set(
-  readdirSync("docs/guide/images")
-    .filter((f) => f.endsWith(".png"))
-    .map((f) => checksum(readFileSync("docs/guide/images/" + f))),
+  expectedImages.map((f) => checksum(readFileSync("docs/guide/images/" + f))),
 );
+assert.equal(images.size, expectedImages.length);
 const attached = new Set();
 for (const node of nodes) {
   const doc = await api(root + "/nodes/" + node.id);
@@ -80,9 +97,9 @@ for (const node of nodes) {
   }
 }
 assert.equal(images.size, 0);
-assert.equal(attached.size, 8);
+assert.equal(attached.size, expectedImages.length);
 assert.equal(checksum(await api(root + "/import/source")), checksum(zip));
 await api("/logout", {});
 console.log(
-  "预构建包验证完成，15 篇私有草稿、8 张插图、内链及原始 ZIP 通过核对。",
+  `预构建包验证完成，15 篇私有草稿、${expectedImages.length} 张插图、内链及原始 ZIP 通过核对。`,
 );

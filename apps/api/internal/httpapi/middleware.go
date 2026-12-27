@@ -23,7 +23,7 @@ func requestLog(c *gin.Context) {
 	c.Header("X-Content-Type-Options", "nosniff")
 	c.Header("Content-Security-Policy", "default-src 'self'; img-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'")
 	c.Header("Referrer-Policy", "no-referrer")
-	api := strings.HasPrefix(c.Request.URL.Path, "/api/") || c.Request.URL.Path == "/api"
+	api := c.Request.URL.Path == "/mcp" || strings.HasPrefix(c.Request.URL.Path, "/api/") || c.Request.URL.Path == "/api"
 	if api {
 		c.Header("Cache-Control", "no-store")
 	} else {

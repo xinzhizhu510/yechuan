@@ -38,6 +38,14 @@
 - 反向代理需允许生成端点使用 POST 事件流，关闭流缓冲，建议读取超时不少于 120 秒。应用只向通过校验的公网 HTTPS 服务发起请求。未采纳候选仅由页面暂存，服务重启后旧预览和候选凭证失效，多实例需保持会话亲和。
 - 升级验收见[写作助手接口](api/ai-writing.md)和[模型配置](api/ai-settings.md)。`make smoke` 通过独立的 MySQL 库和模型替身验证，实际接入模型后由空间所有者用固定测试文本验证服务连通性。
 
+## 外部助手接入升级
+
+升级前备份 MySQL 和当前镜像。使用现有独立迁移命令补建 connector_policy、connector_grants、connector_templates、connector_limits、connector_events 和 connector_staged。初始化与旧库升级都默认关闭 MCP 和开放 API，服务启动不自动建表。
+
+反向代理应把 /mcp 和 /api/ 转发给同一个应用，保留原始 Host、Authorization，公网使用 HTTPS。不要记录令牌、文件或请求体。单份文件上限 5 MiB，反向代理应允许 7 MiB 的 JSON 请求。临时附件和待确认提案在 MySQL 中暂存 15 分钟，过期后不能提交。服务定期清理，备份也要按私有资料保管。恢复旧备份后先核对、撤销或重新签发连接，再对外开放。
+
+按[外部助手接入说明](api/external-assistants.md)在隔离空间验证。若需回退，先停用对外入口并保留新增表，旧版无法处理待确认提案。
+
 ## 文档评论与讨论升级
 
 - 备份现有数据库和镜像信息后执行 `make up`。独立迁移在文档表就绪后新增 `comment_threads` 和 `comment_replies`，不修改已有正文或发布状态。应用就绪检查会核对两张新表。

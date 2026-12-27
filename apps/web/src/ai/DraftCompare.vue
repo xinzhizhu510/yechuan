@@ -17,8 +17,23 @@ const props = defineProps<{
   before: DraftText;
   after: DraftText;
   redactionCount: number;
+  navigate?: boolean;
+  publication?: boolean;
 }>();
 const scope = useId();
+const position = ref(0);
+const leftLabel = computed(() =>
+  props.publication ? "当前发布版" : props.navigate ? "当前草稿" : "原稿",
+);
+const rightLabel = computed(() =>
+  props.publication ? "待发布版" : props.navigate ? "建议稿" : "合并稿",
+);
+function jump(i: number) {
+  position.value = i;
+  document
+    .getElementById(scope + "-change-" + i)
+    ?.scrollIntoView({ block: "nearest" });
+}
 const active = ref("changes");
 const raw = ref(false);
 const page = ref(0);
@@ -40,6 +55,7 @@ watch([active, draft], () => {
 });
 watch(changes, () => {
   active.value = "changes";
+  position.value = 0;
 });
 </script>
 
@@ -47,9 +63,31 @@ watch(changes, () => {
   <Tabs v-model="active" class="@container min-h-0 min-w-0 flex-1 gap-2 p-4">
     <TabsList class="w-full shrink-0" aria-label="核对草稿">
       <TabsTrigger value="changes">差异</TabsTrigger>
-      <TabsTrigger value="before">原稿</TabsTrigger>
-      <TabsTrigger value="after">合并稿</TabsTrigger>
+      <TabsTrigger value="before">{{ leftLabel }}</TabsTrigger>
+      <TabsTrigger value="after">{{ rightLabel }}</TabsTrigger>
     </TabsList>
+    <div
+      v-if="navigate && active === 'changes' && changes.length"
+      class="flex shrink-0 items-center justify-end gap-2"
+    >
+      <span class="mr-auto text-sm tabular-nums" role="status"
+        >{{ position + 1 }} / {{ changes.length }} 处变更</span
+      >
+      <Button
+        size="sm"
+        variant="outline"
+        :disabled="position === 0"
+        @click="jump(position - 1)"
+        >上一处</Button
+      >
+      <Button
+        size="sm"
+        variant="outline"
+        :disabled="position === changes.length - 1"
+        @click="jump(position + 1)"
+        >下一处</Button
+      >
+    </div>
     <DialogBody :key="active" class="flex-1">
       <div class="grid min-w-0 grid-cols-1 gap-4 p-1">
         <slot />
@@ -62,7 +100,11 @@ watch(changes, () => {
           <p class="text-sm text-muted-foreground">
             {{
               changes.length
-                ? "以下仅显示变化的内容，可切换到原稿或合并稿查看全文。"
+                ? "以下仅显示变化的内容，可切换到" +
+                  leftLabel +
+                  "或" +
+                  rightLabel +
+                  "查看全文。"
                 : redactionCount
                   ? "本次仅替换凭据，可切换到合并稿查看结果。"
                   : "标题和正文均无变化。"
@@ -71,6 +113,7 @@ watch(changes, () => {
           <template v-for="(pair, i) in changes" :key="i">
             <Separator />
             <div
+              :id="scope + '-change-' + i"
               class="grid min-w-0 grid-cols-1 gap-4 @min-[540px]:grid-cols-2"
             >
               <div
@@ -82,7 +125,7 @@ watch(changes, () => {
                   class="flex items-center gap-2 text-xs text-muted-foreground"
                 >
                   <Badge :variant="side ? 'secondary' : 'outline'">{{
-                    side ? "合并稿" : "原稿"
+                    side ? rightLabel : leftLabel
                   }}</Badge>
                   {{
                     part.line === 0

@@ -26,7 +26,7 @@ func unavailable(c *gin.Context) {
 }
 
 // New 按 /api 路由组注册业务。静态文件仅开放构建入口和打包资源。
-func New(web fs.FS, store DemoReader, features ...func(*gin.RouterGroup)) *gin.Engine {
+func New(web fs.FS, store DemoReader, features ...func(*gin.RouterGroup, *gin.RouterGroup)) *gin.Engine {
 	engine := gin.New()
 	engine.RedirectTrailingSlash = false
 	engine.HandleMethodNotAllowed = true
@@ -38,7 +38,7 @@ func New(web fs.FS, store DemoReader, features ...func(*gin.RouterGroup)) *gin.E
 	})
 	api := engine.Group("/api")
 	for _, register := range features {
-		register(api)
+		register(api, engine.Group(""))
 	}
 	core.GET(engine, "/healthz", func(c *gin.Context) { c.JSON(http.StatusOK, health{"ok"}) })
 	core.GET(engine, "/readyz", func(c *gin.Context) {
