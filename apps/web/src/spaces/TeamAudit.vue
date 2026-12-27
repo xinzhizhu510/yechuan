@@ -14,6 +14,8 @@ const filters = reactive<{
   action: string | null;
 }>({ from: null, to: null, action: null });
 const actions: Record<string, string> = {
+  "connector.policy": "修改助手接入策略",
+  "connector.revoke": "收回团队助手授权",
   "ai.settings": "修改 AI 模型设置",
   "ai.member": "修改成员 AI 权限",
   "space.create": "创建团队",

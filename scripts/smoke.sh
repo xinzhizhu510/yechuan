@@ -109,6 +109,7 @@ test "$(sql 'SELECT COUNT(*) FROM demo_documents')" = 6
 curl -fsS "$endpoint/api/demo" | grep -q '持久化验证🌱'
 node scripts/team-smoke.mjs "$endpoint" restart
 node scripts/team-smoke.mjs "$endpoint" isolation
+node scripts/connector-smoke.mjs "$endpoint"
 echo '应用与数据库重建通过，重复迁移未覆盖原数据。'
 
 # 使用刚创建的隔离测试实例，另建空库恢复，避免覆盖原库。
@@ -173,10 +174,11 @@ test "$(sql 'SELECT COUNT(*) FROM legacy.storage_objects')" = 0
 test "$(sql 'SELECT COUNT(*) FROM legacy.storage_settings WHERE version=0')" = 1
 test "$(sql 'SELECT COUNT(*) FROM legacy.storage_migrations')" = 0
 test "$(sql 'SELECT COUNT(*) FROM legacy.storage_migration_items')" = 0
+test "$(sql 'SELECT COUNT(*) FROM legacy.connector_grants')" = 0
 echo '旧版示例库独立升级通过。'
 # 在保留团队文档的独立库中演练新增附件表，不对已有团队版本改写正文。
 compose exec -T db sh -ec 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -e "CREATE DATABASE team_legacy; GRANT ALL ON team_legacy.* TO yechuan@\"%\";"'
-compose exec -T db sh -ec 'MYSQL_PWD="$MYSQL_PASSWORD" mysqldump --hex-blob -u yechuan --no-tablespaces --single-transaction --set-gtid-purged=OFF --default-character-set=utf8mb4 --ignore-table=yechuan.ai_policy --ignore-table=yechuan.ai_settings --ignore-table=yechuan.ai_restrictions --ignore-table=yechuan.ai_calls --ignore-table=yechuan.comment_threads --ignore-table=yechuan.comment_replies --ignore-table=yechuan.assets --ignore-table=yechuan.version_assets --ignore-table=yechuan.search_folders --ignore-table=yechuan.share_links --ignore-table=yechuan.share_members --ignore-table=yechuan.share_versions --ignore-table=yechuan.share_visits --ignore-table=yechuan.book_imports --ignore-table=yechuan.book_import_parts --ignore-table=yechuan.storage_objects --ignore-table=yechuan.storage_settings --ignore-table=yechuan.storage_migration_items --ignore-table=yechuan.storage_migrations yechuan' >"$backup"
+compose exec -T db sh -ec 'MYSQL_PWD="$MYSQL_PASSWORD" mysqldump --hex-blob -u yechuan --no-tablespaces --single-transaction --set-gtid-purged=OFF --default-character-set=utf8mb4 --ignore-table=yechuan.connector_events --ignore-table=yechuan.connector_staged --ignore-table=yechuan.connector_grants --ignore-table=yechuan.connector_limits --ignore-table=yechuan.connector_templates --ignore-table=yechuan.connector_policy --ignore-table=yechuan.ai_policy --ignore-table=yechuan.ai_settings --ignore-table=yechuan.ai_restrictions --ignore-table=yechuan.ai_calls --ignore-table=yechuan.comment_threads --ignore-table=yechuan.comment_replies --ignore-table=yechuan.assets --ignore-table=yechuan.version_assets --ignore-table=yechuan.search_folders --ignore-table=yechuan.share_links --ignore-table=yechuan.share_members --ignore-table=yechuan.share_versions --ignore-table=yechuan.share_visits --ignore-table=yechuan.book_imports --ignore-table=yechuan.book_import_parts --ignore-table=yechuan.storage_objects --ignore-table=yechuan.storage_settings --ignore-table=yechuan.storage_migration_items --ignore-table=yechuan.storage_migrations yechuan' >"$backup"
 compose exec -T db sh -ec 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot --default-character-set=utf8mb4 team_legacy' <"$backup"
 sql "ALTER TABLE team_legacy.audit_log DROP COLUMN result"
 compose run --rm --no-deps -e MYSQL_DATABASE=team_legacy migrate
@@ -196,6 +198,8 @@ test "$(sql 'SELECT COUNT(*) FROM team_legacy.storage_objects')" = 0
 test "$(sql 'SELECT COUNT(*) FROM team_legacy.storage_settings WHERE version=0')" = 1
 test "$(sql 'SELECT COUNT(*) FROM team_legacy.storage_migrations')" = 0
 test "$(sql 'SELECT COUNT(*) FROM team_legacy.storage_migration_items')" = 0
+test "$(sql 'SELECT COUNT(*) FROM team_legacy.connector_policy WHERE version=1')" = 1
+test "$(sql 'SELECT COUNT(*) FROM team_legacy.connector_events')" = 0
 echo '多空间库补建编辑器、分享及迁移记录验证通过。'
 
 # 新建空库，用正式 SDK 和隔离的模拟传输重复验证登录、分享、原件和 ZIP。

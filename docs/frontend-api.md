@@ -23,6 +23,19 @@
 | 分享阅读、授权复核、资源与导出               | `POST /shared/{open,status,read,asset,export}`                                                                                        |    5 | [访客页](../apps/web/src/share/guest/GuestPage.vue)、[访客请求](../apps/web/src/share/guest/api.ts)                            |
 | 导入预览与确认、导出、迁移报告和原件         | `POST /imports/{preview,confirm}`、`GET /books/:book/{export,import,import/source}`                                                   |    5 | [导入](../apps/web/src/transfer/ImportDialog.vue)、[导出与原件](../apps/web/src/transfer/ExportDialog.vue)                     |
 
+## 外部助手接入
+
+[连接管理页面](../apps/web/src/connectors/)使用登录会话。以下路径含完整前缀，`:level` 的管理范围为 `platform` 或 `team`，个人调用记录使用 `mine`。
+
+| 页面                         | 接口                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| 我的连接、写作规则、文档模板 | `GET/POST /api/connectors`                                                            |
+| 平台与团队策略、授权管理     | `GET/POST /api/connectors/:level/policy`、`GET /api/connectors/:level/grants`         |
+| 调用记录和审计               | `GET /api/connectors/:level/events`                                                   |
+| 核对与确认提案               | `GET/POST /api/connectors/review/:id`、`GET /api/connectors/review/:id/images/:asset` |
+
+外部客户端用独立令牌访问 `POST /mcp` 或 `POST /api/open/v1/:tool`。详见[授权和工具协议](api/external-assistants.md)。
+
 ## 空间与复制契约
 
 - 文集、文档、附件、讨论、检索、替换、导入和导出请求均使用 `X-Space-Id`。缺省时进入本人的个人空间。账号登录、平台管理和团队管理路径分别按会话与目标 ID 授权。外部分享从链接定位文集和空间。

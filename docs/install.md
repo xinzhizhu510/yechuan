@@ -12,20 +12,20 @@ docker compose version
 docker info --format '{{.Architecture}}'
 ```
 
-到 [发行版列表](https://github.com/xinzhizhu510/yechuan/releases) 下载对应版本的安装包和同一版本的 `SHA256SUMS`。以下以 v0.1.0 为例。
+到 [发行版列表](https://github.com/xinzhizhu510/yechuan/releases) 下载对应版本的安装包和同一版本的 `SHA256SUMS`。以下以 v0.2.0 为例。
 
 | Docker 架构      | 安装包                              |
 | ---------------- | ----------------------------------- |
-| x86_64 或 amd64  | `yechuan-v0.1.0-linux-amd64.tar.gz` |
-| aarch64 或 arm64 | `yechuan-v0.1.0-linux-arm64.tar.gz` |
+| x86_64 或 amd64  | `yechuan-v0.2.0-linux-amd64.tar.gz` |
+| aarch64 或 arm64 | `yechuan-v0.2.0-linux-arm64.tar.gz` |
 
 新建一个只供部署使用的空目录，把安装包和校验文件放进去。以下示例使用 Linux AMD64，ARM64 请把文件名中的 `amd64` 换成 `arm64`。确认校验显示 `OK` 后再解压。macOS 上可用 `shasum -a 256 -c` 代替 `sha256sum -c`。
 
 ```sh
-file=yechuan-v0.1.0-linux-amd64.tar.gz
+file=yechuan-v0.2.0-linux-amd64.tar.gz
 grep -F "  $file" SHA256SUMS | sha256sum -c -
 tar -xzf "$file"
-cd yechuan-v0.1.0
+cd yechuan-v0.2.0
 sh install.sh
 ```
 
@@ -65,6 +65,7 @@ location / {
     proxy_pass http://127.0.0.1:4180;
     proxy_http_version 1.1;
     proxy_set_header Host $host;
+    proxy_set_header Authorization $http_authorization;
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
@@ -78,6 +79,8 @@ location / {
 ```
 
 用无痕窗口打开自己的 HTTPS 域名，确认显示登录页。测试登录、上传图片、保存草稿、退出登录后无法读取私有文档。切换旧站前检查是否还存在指向旧应用的缓存规则。
+
+要接入 Codex，请把同一域名下的 `/mcp` 和 `/api/` 都转发到页川，保留 `Host` 和 `Authorization`，不要在日志中记录认证头或请求体。反向代理就绪后再按[外部助手接入步骤](guide/07-ai.md)开启 MCP。浏览器直接打开 `/mcp` 返回 405 属于正常情况，验证连接要用客户端发送 POST 请求。
 
 ## 日常操作
 

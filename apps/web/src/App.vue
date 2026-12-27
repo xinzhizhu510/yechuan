@@ -128,7 +128,12 @@ const hub = computed(() => {
   const path = adminPage.value ? history.state?.adminHost : hash.value;
   return typeof path === "string" &&
     (/^#(?:account|teams|invite|space)(?:\/|$)/.test(path) ||
-      ["#admin/spaces", "#admin/settings", "#admin/ai"].includes(path))
+      [
+        "#admin/spaces",
+        "#admin/settings",
+        "#admin/ai",
+        "#admin/connectors",
+      ].includes(path))
     ? path
     : "";
 });

@@ -20,7 +20,7 @@ func TestAPIBoundary(t *testing.T) {
 	before := slog.Default()
 	slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
 	t.Cleanup(func() { slog.SetDefault(before) })
-	h := New(fstest.MapFS{}, fakeStore{}, func(m *gin.RouterGroup) {
+	h := New(fstest.MapFS{}, fakeStore{}, func(m, _ *gin.RouterGroup) {
 		m.POST("/login", core.Public(func(*gin.Context) (any, error) {
 			return nil, errors.New("sensitive-content")
 		}))

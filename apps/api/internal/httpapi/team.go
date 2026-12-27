@@ -8,6 +8,7 @@ import (
 	"yechuan/internal/aiprovider"
 	"yechuan/internal/assist"
 	"yechuan/internal/comments"
+	"yechuan/internal/connector"
 	"yechuan/internal/core"
 	"yechuan/internal/demo"
 	"yechuan/internal/library"
@@ -22,13 +23,13 @@ type importedExample struct {
 	ID string `json:"id"`
 }
 
-func Team(db *gorm.DB, files *storage.Manager) func(*gin.RouterGroup) {
+func Team(db *gorm.DB, files *storage.Manager) func(*gin.RouterGroup, *gin.RouterGroup) {
 	return TeamWithAI(db, files, aiprovider.New())
 }
 
 // TeamWithAI 让集成测试能注入独立的模型客户端，生产地址限制由真实客户端统一执行。
-func TeamWithAI(db *gorm.DB, files *storage.Manager, client aiprovider.Client) func(*gin.RouterGroup) {
-	return func(api *gin.RouterGroup) {
+func TeamWithAI(db *gorm.DB, files *storage.Manager, client aiprovider.Client) func(*gin.RouterGroup, *gin.RouterGroup) {
+	return func(api, root *gin.RouterGroup) {
 		api.Use(func(c *gin.Context) {
 			ids := c.Request.Header.Values("X-Space-Id")
 			id := c.GetHeader("X-Space-Id")
@@ -44,6 +45,7 @@ func TeamWithAI(db *gorm.DB, files *storage.Manager, client aiprovider.Client) f
 		team.RegisterStorage(api, db, files)
 		library.Register(api, db)
 		aiadmin.Register(api, db, client)
+		connector.Register(api, root, db, files)
 		assist.Register(api, db, client)
 		comments.Register(api, db)
 		search.Register(api, db)

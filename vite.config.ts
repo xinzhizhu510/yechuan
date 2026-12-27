@@ -14,7 +14,7 @@ export default defineConfig({
     host: "127.0.0.1",
     port: 5180,
     strictPort: true,
-    proxy: { "/api": "http://127.0.0.1:4180" },
+    proxy: { "/mcp": "http://127.0.0.1:4180", "/api": "http://127.0.0.1:4180" },
   },
   build: {
     rollupOptions: {

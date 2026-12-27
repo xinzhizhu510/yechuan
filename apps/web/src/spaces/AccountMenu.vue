@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Plug } from "@lucide/vue";
 import { UserRound, Users, Mail, LogOut, ShieldCheck } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import ProfileAvatar from "@/account/ProfileAvatar.vue";
@@ -50,6 +51,9 @@ function navigate(route: string) {
       <DropdownMenuSeparator />
       <DropdownMenuItem @select="navigate('#account')"
         ><UserRound />个人资料与账号安全</DropdownMenuItem
+      >
+      <DropdownMenuItem @select="navigate('#account/connectors')"
+        ><Plug />外部助手接入</DropdownMenuItem
       >
       <DropdownMenuItem @select="navigate('#teams')"
         ><Users />我的团队</DropdownMenuItem

@@ -16,6 +16,7 @@ import (
 
 	"yechuan/internal/aiadmin"
 	"yechuan/internal/comments"
+	"yechuan/internal/connector"
 	"yechuan/internal/core"
 	"yechuan/internal/demo"
 	"yechuan/internal/httpapi"
@@ -32,7 +33,7 @@ func (s readinessStore) Ready(ctx context.Context) error {
 	if err := s.Store.Ready(ctx); err != nil {
 		return err
 	}
-	for _, ready := range []func(context.Context, *gorm.DB) error{core.Ready, team.Ready, library.Ready, comments.Ready, share.Ready, transfer.Ready, storage.Ready, aiadmin.Ready} {
+	for _, ready := range []func(context.Context, *gorm.DB) error{core.Ready, team.Ready, library.Ready, comments.Ready, share.Ready, transfer.Ready, storage.Ready, aiadmin.Ready, connector.Ready, connector.EventsReady} {
 		if err := ready(ctx, s.DB); err != nil {
 			return err
 		}
@@ -74,7 +75,7 @@ func run(args []string) error {
 		if err := store.Migrate(migrateCtx, os.Getenv("YECHUAN_SEED_DEMO") == "true"); err != nil {
 			return errors.New("MySQL 迁移失败，请检查连接、授权和示例表结构")
 		}
-		for _, step := range []func(context.Context, *gorm.DB) error{core.Migrate, team.Migrate, library.Migrate, comments.Migrate, share.Migrate, transfer.Migrate, storage.Migrate, aiadmin.Migrate} {
+		for _, step := range []func(context.Context, *gorm.DB) error{core.Migrate, team.Migrate, library.Migrate, comments.Migrate, share.Migrate, transfer.Migrate, storage.Migrate, aiadmin.Migrate, connector.Migrate, connector.MigrateEvents} {
 			if err := step(migrateCtx, db); err != nil {
 				return errors.New("团队文档迁移失败，请检查数据库权限和表结构")
 			}
@@ -104,6 +105,7 @@ func run(args []string) error {
 	srv := &http.Server{Addr: net.JoinHostPort(host, port), Handler: httpapi.New(os.DirFS(root), store, httpapi.Team(db, files)), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 20 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
 	workerCtx, stopWorker := context.WithCancel(ctx)
 	workerDone := make(chan struct{})
+	go connector.Cleanup(workerCtx, db)
 	go func() {
 		defer close(workerDone)
 		files.RunMigrations(workerCtx, db)

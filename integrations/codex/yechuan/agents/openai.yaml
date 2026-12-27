@@ -1,0 +1,4 @@
+interface:
+  display_name: "页川文档助手"
+  short_description: "从对话整理技术问题，在授权目录中查阅、保存或补充页川文章"
+  default_prompt: "使用 $yechuan 把刚才解决的问题整理成页川草稿。"

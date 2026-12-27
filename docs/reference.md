@@ -84,6 +84,13 @@ make setup-code
 
 详见[写作助手页面对接](api/ai-writing.md)、[排版规则与示例](api/ai-format.md)、[密钥脱敏范围](api/ai-redaction.md)、[模型设置与用量](api/ai-settings.md)和[模型服务接入](api/ai-provider.md)。
 
+## 外部助手接入
+
+从[连接 Codex](guide/07-ai.md)开始，按设备选择文集、目录和权限。MCP 与开放 API 使用独立开关，共用连接令牌和 15 个工具。授权上限取决于平台策略、团队策略、文集角色和连接权限。写入按操作号去重，覆盖、送审和发布由本人在页川确认。
+
+- [管理范围与审计](guide/11-administration.md) · [调用协议与参数](api/external-assistants.md) · [可选 Codex 技能](../integrations/codex/yechuan/SKILL.md)
+- [部署与反向代理](install.md) · [升级与回退](guide/12-backup-upgrade.md) · [连接排错](guide/13-faq.md)
+
 ## 文档评论与讨论
 
 在文集右栏打开「评论」，可针对整篇文档发起讨论，也可以点「核对原文」选择已保存的 Markdown 片段，最多引用 500 个字符。打开讨论可查看回复和原文。评论操作不会更改文档正文、版本或审核状态。接口约定见[评论与讨论](comments-api.md)和 [OpenAPI 文件](comments.openapi.json)。

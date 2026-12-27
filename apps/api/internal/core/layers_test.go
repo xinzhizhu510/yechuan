@@ -11,7 +11,7 @@ import (
 
 // 阻止业务层直接操作存储或接收 Gin 请求，上下文和事务可沿调用链传递。
 func TestDomainLayers(t *testing.T) {
-	for _, module := range []string{"team", "library", "comments", "demo", "core", "search", "share", "transfer", "storage", "assist", "aiadmin", "aimarkdown", "aiprovider", "airedact"} {
+	for _, module := range []string{"team", "library", "comments", "demo", "core", "search", "share", "transfer", "storage", "assist", "aiadmin", "aimarkdown", "aiprovider", "airedact", "connector"} {
 		files, err := filepath.Glob(filepath.Join("..", module, "*.go"))
 		if err != nil || len(files) == 0 {
 			t.Fatalf("%s 未找到业务代码", module)
